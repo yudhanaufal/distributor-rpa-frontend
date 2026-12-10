@@ -1,0 +1,55 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Dibaca saat build. Ganti ke URL absolut bila API berada di domain lain.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+        VITE_APP_NAME: ${VITE_APP_NAME:-CV RPA FROST}
+        VITE_APP_VERSION: ${VITE_APP_VERSION:-0.1.0}
+    image: rpafrost-frontend:latest
+    container_name: rpafrost-frontend
+    restart: unless-stopped
+
+    # Bind ke loopback secara default: akses publik WAJIB lewat reverse proxy
+    # ber-TLS (Caddy/Nginx/Traefik) di host. Ganti FRONTEND_BIND=0.0.0.0 hanya
+    # untuk uji coba sementara tanpa HTTPS.
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-8080}:80"
+
+    environment:
+      # Origin backend di network Docker bersama.
+      # Gunakan port INTERNAL container (8080), bukan port host (8282).
+      # Fallback lewat host: http://host.docker.internal:8282
+      API_PROXY_TARGET: ${API_PROXY_TARGET:-http://rpa_distributor_api:8080}
+
+    # Agar host.docker.internal tetap tersedia bila target diarahkan ke host
+    # (mis. API_PROXY_TARGET=http://host.docker.internal:8282).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    networks:
+      - default
+      - backend_net
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  backend_net:
+    # Network milik backend. Cek dengan: docker inspect <container_backend> \
+    #   --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}'
+    # Backend harus sudah berjalan sebelum `docker compose up` frontend.
+    external: true
+    name: ${BACKEND_NETWORK:-rpa-distributor-prod_default}

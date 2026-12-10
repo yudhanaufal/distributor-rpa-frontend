@@ -1,0 +1,23 @@
+# Dependency & hasil build lokal (akan dibuat ulang di dalam image)
+node_modules
+dist
+dist-ssr
+
+# Environment lokal — variabel produksi dikirim lewat build args / compose
+.env
+.env.*
+!.env.example
+
+# Tidak perlu ikut ke build context
+.git
+.gitignore
+docs
+Dockerfile
+docker-compose*.yml
+DEPLOY.md
+README.md
+*.log
+*.local
+.DS_Store
+.vscode
+.idea
