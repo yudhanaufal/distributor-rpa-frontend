@@ -73,6 +73,10 @@ defineProps<{
           <span>Total Diskon</span>
           <span class="tabular-nums">− {{ formatRupiah(note.total_discount_amount) }}</span>
         </div>
+        <div v-if="Number(note.total_tax_amount ?? 0) > 0" class="flex justify-between text-slate-700">
+          <span>Total PPN</span>
+          <span class="tabular-nums">{{ formatRupiah(note.total_tax_amount) }}</span>
+        </div>
         <div class="flex justify-between border-t border-slate-900 pt-1.5 text-base font-bold">
           <span>Total Nota</span>
           <span class="tabular-nums">{{ formatRupiah(note.total_amount) }}</span>

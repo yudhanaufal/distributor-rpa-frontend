@@ -3,6 +3,7 @@ import type {
   BankResponse,
   BarangKeluarDetailResponse,
   BarangMasukMode,
+  BarangMasukReportResponse,
   BarangMasukResponse,
   DrillDownResponse,
   KartuHutangDetailResponse,
@@ -15,6 +16,8 @@ import type {
   LabaRugiProdukResponse,
   MutasiJenis,
   MutasiResponse,
+  PajakBarangKeluarDetailResponse,
+  PajakBarangKeluarResponse,
   PosDetailResponse,
   PosRecapResponse,
   ProductMarginResponse,
@@ -40,10 +43,49 @@ export async function getBarangMasukReport(params: {
   tanggal_awal: string
   tanggal_akhir: string
   supplier_id?: string
-}): Promise<BarangMasukResponse> {
-  const { data } = await client.get<BarangMasukResponse>('/laporan/barang-masuk', {
+  item_id?: string
+}): Promise<BarangMasukReportResponse> {
+  const { data } = await client.get<BarangMasukReportResponse>('/laporan/barang-masuk', {
     params,
   })
+  return data
+}
+
+export async function getBarangMasukProdukMutasi(
+  barangId: string,
+  params: {
+    tanggal_awal: string
+    tanggal_akhir: string
+    supplier_id?: string
+  },
+): Promise<BarangMasukResponse> {
+  const { data } = await client.get<BarangMasukResponse>(
+    `/laporan/barang-masuk/produk/${barangId}/mutasi`,
+    { params },
+  )
+  return data
+}
+
+export async function getPajakBarangKeluar(params: {
+  tanggal_awal: string
+  tanggal_akhir: string
+  supplier_id?: string
+  pelanggan_id?: string
+  tax_status?: 'PAJAK' | 'NON_PAJAK'
+}): Promise<PajakBarangKeluarResponse> {
+  const { data } = await client.get<PajakBarangKeluarResponse>(
+    '/laporan/pajak-barang-keluar',
+    { params },
+  )
+  return data
+}
+
+export async function getPajakBarangKeluarDetail(
+  notaId: string,
+): Promise<PajakBarangKeluarDetailResponse> {
+  const { data } = await client.get<PajakBarangKeluarDetailResponse>(
+    `/laporan/pajak-barang-keluar/${notaId}`,
+  )
   return data
 }
 
@@ -105,10 +147,16 @@ export async function getBarangKeluarDrillDown(
 
 export async function getKartuHutang(
   sampaiTanggal: string,
+  supplierId?: string,
 ): Promise<KartuHutangSummaryResponse> {
   const { data } = await client.get<KartuHutangSummaryResponse>(
     '/laporan/kartu-hutang',
-    { params: { sampai_tanggal: sampaiTanggal } },
+    {
+      params: {
+        sampai_tanggal: sampaiTanggal,
+        supplier_id: supplierId || undefined,
+      },
+    },
   )
   return data
 }
@@ -126,10 +174,16 @@ export async function getKartuHutangDetail(
 
 export async function getKartuPiutang(
   sampaiTanggal: string,
+  pelangganId?: string,
 ): Promise<KartuPiutangSummaryResponse> {
   const { data } = await client.get<KartuPiutangSummaryResponse>(
     '/laporan/kartu-piutang',
-    { params: { sampai_tanggal: sampaiTanggal } },
+    {
+      params: {
+        sampai_tanggal: sampaiTanggal,
+        pelanggan_id: pelangganId || undefined,
+      },
+    },
   )
   return data
 }

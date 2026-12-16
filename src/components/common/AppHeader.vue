@@ -6,6 +6,7 @@ import { navigationGroups } from '@/router/navigation'
 import { useAuthStore } from '@/stores/auth'
 import type { UserRole } from '@/api/types'
 
+defineProps<{ sidebarCollapsed?: boolean }>()
 const emit = defineEmits<{ 'toggle-sidebar': [] }>()
 
 const auth = useAuthStore()
@@ -68,8 +69,9 @@ async function handleLogout(): Promise<void> {
   >
     <button
       type="button"
-      class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 lg:hidden"
-      aria-label="Buka menu"
+      class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+      :aria-label="sidebarCollapsed ? 'Buka sidebar' : 'Tutup sidebar'"
+      :title="sidebarCollapsed ? 'Buka sidebar' : 'Tutup sidebar'"
       @click="emit('toggle-sidebar')"
     >
       <Menu class="h-5 w-5" />

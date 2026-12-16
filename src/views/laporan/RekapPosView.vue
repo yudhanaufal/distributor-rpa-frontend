@@ -119,7 +119,12 @@ const exportColumns = computed<ExcelColumn[]>(() =>
     key: column.key,
     header: column.label,
     width: column.key === 'nama_pos' || column.key === 'keterangan' ? 28 : 18,
-    format: column.align === 'right' ? '#,##0' : undefined,
+    format:
+      column.key === 'jumlah_transaksi'
+        ? '#,##0'
+        : column.align === 'right'
+          ? '#,##0.00'
+          : undefined,
   })),
 )
 

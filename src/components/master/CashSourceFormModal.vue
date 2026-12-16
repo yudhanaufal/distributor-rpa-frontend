@@ -27,7 +27,7 @@ const formError = ref<string | null>(null)
 
 const form = reactive({
   name: '',
-  initial_balance: 0 as number | null,
+  initial_balance: null as number | null,
   is_active: true,
 })
 
@@ -37,7 +37,7 @@ const title = computed(() => (isEdit.value ? 'Ubah Sumber Uang' : 'Tambah Sumber
 function resetForm(): void {
   Object.assign(form, {
     name: props.cashSource?.name ?? '',
-    initial_balance: props.cashSource?.initial_balance ?? 0,
+    initial_balance: props.cashSource?.initial_balance ?? null,
     is_active: props.cashSource?.is_active ?? true,
   })
   resetErrors()

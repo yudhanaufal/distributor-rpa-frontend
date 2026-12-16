@@ -86,9 +86,9 @@ const exportColumns: ExcelColumn[] = [
   { key: 'tanggal', header: 'Tanggal', width: 20 },
   { key: 'keterangan', header: 'Keterangan', width: 32 },
   { key: 'sumber_uang', header: 'Sumber Uang', width: 20 },
-  { key: 'debit', header: 'Debit', width: 16, format: '#,##0' },
-  { key: 'kredit', header: 'Kredit', width: 16, format: '#,##0' },
-  { key: 'saldo_berjalan', header: 'Saldo Berjalan', width: 18, format: '#,##0' },
+  { key: 'debit', header: 'Debit', width: 16, format: '#,##0.00' },
+  { key: 'kredit', header: 'Kredit', width: 16, format: '#,##0.00' },
+  { key: 'saldo_berjalan', header: 'Saldo Berjalan', width: 18, format: '#,##0.00' },
 ]
 
 const exportRows = computed(() =>

@@ -1,6 +1,8 @@
 import { client } from '../client'
 import type { ApiEnvelope } from '../types'
+import { filenameFromContentDisposition, type DownloadedFile } from '@/utils/download'
 import type {
+  ImportSummary,
   CashSource,
   CashSourceCreateRequest,
   CashSourceListQuery,
@@ -202,6 +204,62 @@ export async function updateCashSource(
   const { data } = await client.patch<ApiEnvelope<CashSource>>(
     `/masters/cash-sources/${id}`,
     payload,
+  )
+  return data.data
+}
+
+
+// ---------------------------------------------------------------------------
+// Import / Export Excel master
+// ---------------------------------------------------------------------------
+
+async function downloadExcel(url: string, fallbackName: string): Promise<DownloadedFile> {
+  const response = await client.get<Blob>(url, { responseType: 'blob' })
+  return {
+    blob: response.data,
+    filename: filenameFromContentDisposition(
+      response.headers?.['content-disposition'] as string | undefined,
+      fallbackName,
+    ),
+  }
+}
+
+export function downloadItemsImportTemplate(): Promise<DownloadedFile> {
+  return downloadExcel('/masters/items/import-template', 'template-import-barang.xlsx')
+}
+
+export async function importItems(file: File, preview = false): Promise<ImportSummary> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await client.post<ApiEnvelope<ImportSummary>>(
+    '/masters/items/import',
+    formData,
+    {
+      params: preview ? { preview: true } : undefined,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    },
+  )
+  return data.data
+}
+
+export function downloadCustomersImportTemplate(): Promise<DownloadedFile> {
+  return downloadExcel('/masters/customers/import-template', 'template-import-pelanggan.xlsx')
+}
+
+export function exportCustomersExcel(): Promise<DownloadedFile> {
+  return downloadExcel('/masters/customers/export', 'data-pelanggan.xlsx')
+}
+
+export async function importCustomers(file: File, preview = false): Promise<ImportSummary> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await client.post<ApiEnvelope<ImportSummary>>(
+    '/masters/customers/import',
+    formData,
+    {
+      params: preview ? { preview: true } : undefined,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    },
   )
   return data.data
 }

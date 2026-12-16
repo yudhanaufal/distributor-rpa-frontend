@@ -217,20 +217,16 @@ const exportColumns = computed<ExcelColumn[]>(() =>
       key: column.key,
       header: column.label,
       width: column.key === 'barang' || column.key === 'nama_barang' ? 28 : 18,
-      format: [
-        'jumlah',
-        'harga_jual',
-        'nilai',
-        'total',
-        'total_keluar',
-        'karton',
-        'rata_rata_harga_jual',
-        'total_nilai',
-      ].includes(column.key)
-        ? column.key === 'karton'
+      format:
+        ['harga_jual', 'nilai', 'total', 'rata_rata_harga_jual', 'total_nilai'].includes(
+          column.key,
+        )
           ? '#,##0.00'
-          : '#,##0'
-        : undefined,
+          : column.key === 'karton'
+            ? '#,##0.00'
+            : ['jumlah', 'total_keluar'].includes(column.key)
+              ? '#,##0'
+              : undefined,
     })),
 )
 

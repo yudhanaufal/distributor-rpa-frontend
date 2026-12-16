@@ -114,6 +114,7 @@ watch(
               <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Qty</th>
               <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Harga Jual</th>
               <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Subtotal</th>
+              <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">PPN</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 bg-white">
@@ -133,14 +134,31 @@ watch(
               <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ item.qty }}</td>
               <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ formatRupiah(item.harga_jual) }}</td>
               <td class="px-3 py-2.5 text-right font-semibold tabular-nums text-slate-800">{{ formatRupiah(item.subtotal) }}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                <template v-if="Number(item.tax_amount ?? 0) > 0">
+                  <span class="block">{{ formatRupiah(item.tax_amount) }}</span>
+                  <span class="text-[10px] text-slate-400">{{ item.tax_rate ?? 0 }}%</span>
+                </template>
+                <span v-else class="text-slate-400">—</span>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div class="flex justify-end">
-        <div class="w-64 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3">
-          <div class="flex items-center justify-between text-sm">
+        <div class="w-72 space-y-1.5 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm">
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Subtotal (DPP)</span>
+            <span class="tabular-nums">
+              {{ formatRupiah(sale.items.reduce((sum, item) => sum + Number(item.subtotal ?? 0), 0)) }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Total PPN</span>
+            <span class="tabular-nums">{{ formatRupiah(sale.total_tax_amount ?? 0) }}</span>
+          </div>
+          <div class="flex items-center justify-between border-t border-brand-200 pt-1.5">
             <span class="font-semibold text-brand-800">Total Nominal</span>
             <span class="text-lg font-bold tabular-nums text-brand-900">{{ formatRupiah(sale.total_nominal) }}</span>
           </div>

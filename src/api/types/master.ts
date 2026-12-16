@@ -38,6 +38,7 @@ export interface Item {
   hj2: number
   hj3: number
   hj4: number
+  tax_status: TaxStatus
   is_active: boolean
   created_at?: string
   updated_at?: string
@@ -53,6 +54,7 @@ export interface ItemCreateRequest {
   hj2?: number
   hj3?: number
   hj4?: number
+  tax_status?: TaxStatus
   is_active?: boolean
 }
 
@@ -67,6 +69,9 @@ export interface ItemListQuery extends PaginationQuery {
 // ---------------------------------------------------------------------------
 
 export type TaxCategory = 'PAJAK' | 'NON_PAJAK'
+
+/** Klasifikasi pajak barang — nilai sama dengan {@link TaxCategory}. */
+export type TaxStatus = TaxCategory
 
 export interface Supplier {
   id: string
@@ -99,6 +104,8 @@ export interface SupplierListQuery extends PaginationQuery {
 export interface Customer {
   id: string
   name: string
+  /** NIK 16 digit (string kosong bila belum diisi). */
+  nik: string
   marketer_id: string
   marketer_name?: string
   phone?: string
@@ -114,6 +121,7 @@ export interface Customer {
 export interface CustomerCreateRequest {
   name: string
   marketer_id: string
+  nik?: string
   phone?: string
   address?: string
   notes?: string
@@ -216,4 +224,23 @@ export interface CashSourceUpdateRequest {
 
 export interface CashSourceListQuery extends PaginationQuery {
   is_active?: boolean
+}
+
+
+// ---------------------------------------------------------------------------
+// Import massal Excel (barang & pelanggan)
+// ---------------------------------------------------------------------------
+
+export interface ImportRowError {
+  row: number
+  message: string
+}
+
+export interface ImportSummary {
+  total_rows: number
+  success_rows: number
+  failed_rows: number
+  preview: boolean
+  saved: boolean
+  errors: ImportRowError[]
 }

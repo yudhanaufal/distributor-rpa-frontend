@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Loader2, PackageSearch, Plus, Search } from '@lucide/vue'
 import { listItems } from '@/api/endpoints/master'
 import type { Item } from '@/api/types/master'
@@ -22,6 +22,10 @@ const query = ref('')
 const results = ref<Item[]>([])
 const loading = ref(false)
 const open = ref(false)
+const activeIndex = ref(0)
+const listRef = ref<HTMLElement | null>(null)
+const isFocused = ref(false)
+let justSelected = false
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 let activeRequest = 0
@@ -54,30 +58,76 @@ function scheduleSearch(): void {
 
 function onFocus(): void {
   if (blurTimer) clearTimeout(blurTimer)
+  isFocused.value = true
   open.value = true
+  activeIndex.value = 0
   if (!results.value.length) void search()
 }
 
 function onBlur(): void {
+  isFocused.value = false
   blurTimer = setTimeout(() => {
     open.value = false
   }, 150)
 }
 
 function select(item: Item): void {
+  justSelected = true
   emit('select', item)
   open.value = false
   query.value = ''
   results.value = []
+  void nextTick(() => {
+    justSelected = false
+  })
+}
+
+function scrollActiveIntoView(): void {
+  void nextTick(() => {
+    const options = listRef.value?.querySelectorAll('[role="option"]')
+    const active = options?.[activeIndex.value] as HTMLElement | undefined
+    active?.scrollIntoView({ block: 'nearest' })
+  })
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') open.value = false
+  if (event.key === 'Escape') {
+    open.value = false
+    return
+  }
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    if (!open.value) {
+      open.value = true
+      if (!results.value.length) void search()
+      return
+    }
+    if (!results.value.length) return
+    const count = results.value.length
+    activeIndex.value =
+      event.key === 'ArrowDown'
+        ? (activeIndex.value + 1) % count
+        : (activeIndex.value - 1 + count) % count
+    scrollActiveIntoView()
+    return
+  }
+  if (event.key === 'Enter') {
+    if (!open.value) return
+    event.preventDefault()
+    const item = results.value[activeIndex.value] ?? results.value[0]
+    if (item) select(item)
+  }
 }
 
 watch(query, () => {
-  if (!open.value) return
+  if (!isFocused.value || justSelected) return
+  if (!open.value) open.value = true
+  activeIndex.value = 0
   scheduleSearch()
+})
+
+watch(results, () => {
+  activeIndex.value = 0
 })
 
 onBeforeUnmount(() => {
@@ -113,15 +163,19 @@ onBeforeUnmount(() => {
 
     <div
       v-if="open && !disabled"
+      ref="listRef"
       class="absolute left-0 right-0 z-40 mt-1 max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
       role="listbox"
     >
       <button
-        v-for="item in results"
+        v-for="(item, index) in results"
         :key="item.id"
         type="button"
-        class="flex w-full items-start gap-3 px-3 py-2.5 text-left transition hover:bg-brand-50"
+        class="flex w-full items-start gap-3 px-3 py-2.5 text-left transition"
+        :class="index === activeIndex ? 'bg-brand-50' : 'hover:bg-brand-50'"
         role="option"
+        :aria-selected="index === activeIndex"
+        @mouseenter="activeIndex = index"
         @mousedown.prevent="select(item)"
       >
         <span

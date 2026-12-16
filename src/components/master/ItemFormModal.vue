@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Loader2 } from '@lucide/vue'
 import AppModal from '@/components/common/AppModal.vue'
 import CurrencyInput from '@/components/common/CurrencyInput.vue'
+import NumberInput from '@/components/common/NumberInput.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import { ApiError } from '@/api/errors'
 import { createItem, updateItem } from '@/api/endpoints/master'
@@ -28,12 +29,12 @@ const form = reactive({
   barcode: '',
   name: '',
   unit: '',
-  qty_per_carton: 1 as number | null,
-  master_hpp: 0 as number | null,
-  hj1: 0 as number | null,
-  hj2: 0 as number | null,
-  hj3: 0 as number | null,
-  hj4: 0 as number | null,
+  qty_per_carton: null as number | null,
+  master_hpp: null as number | null,
+  hj1: null as number | null,
+  hj2: null as number | null,
+  hj3: null as number | null,
+  hj4: null as number | null,
   is_active: true,
 })
 
@@ -52,12 +53,12 @@ function resetForm(): void {
     barcode: item?.barcode ?? '',
     name: item?.name ?? '',
     unit: item?.unit ?? '',
-    qty_per_carton: item?.qty_per_carton ?? 1,
-    master_hpp: item?.master_hpp ?? 0,
-    hj1: item?.hj1 ?? 0,
-    hj2: item?.hj2 ?? 0,
-    hj3: item?.hj3 ?? 0,
-    hj4: item?.hj4 ?? 0,
+    qty_per_carton: item?.qty_per_carton ?? null,
+    master_hpp: item?.master_hpp ?? null,
+    hj1: item?.hj1 ?? null,
+    hj2: item?.hj2 ?? null,
+    hj3: item?.hj3 ?? null,
+    hj4: item?.hj4 ?? null,
     is_active: item?.is_active ?? true,
   })
   resetErrors()
@@ -202,12 +203,9 @@ async function submit(): Promise<void> {
           <label :for="`${formId}-qty`" class="label">
             Qty per Karton <span class="text-rose-500">*</span>
           </label>
-          <input
+          <NumberInput
             :id="`${formId}-qty`"
-            v-model.number="form.qty_per_carton"
-            type="number"
-            min="0"
-            step="any"
+            v-model="form.qty_per_carton"
             class="input text-right tabular-nums"
             :disabled="submitting"
           />
@@ -217,16 +215,18 @@ async function submit(): Promise<void> {
         </div>
       </div>
 
-      <div>
-        <label :for="`${formId}-hpp`" class="label">Master HPP</label>
-        <CurrencyInput
-          :id="`${formId}-hpp`"
-          v-model="form.master_hpp"
-          :disabled="submitting"
-        />
-        <p class="mt-1 text-xs text-slate-400">
-          Harga pokok acuan internal. Nilai ini tidak berubah karena transaksi.
-        </p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label :for="`${formId}-hpp`" class="label">Master HPP</label>
+          <CurrencyInput
+            :id="`${formId}-hpp`"
+            v-model="form.master_hpp"
+            :disabled="submitting"
+          />
+          <p class="mt-1 text-xs text-slate-400">
+            Harga pokok acuan internal. Nilai ini tidak berubah karena transaksi.
+          </p>
+        </div>
       </div>
 
       <fieldset>

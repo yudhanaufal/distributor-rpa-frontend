@@ -38,6 +38,7 @@ const formError = ref<string | null>(null)
 
 const form = reactive({
   name: '',
+  nik: '',
   marketer_id: '',
   phone: '',
   address: '',
@@ -75,6 +76,7 @@ function resetForm(): void {
 
   Object.assign(form, {
     name: customer?.name ?? '',
+    nik: customer?.nik ?? '',
     marketer_id: customer?.marketer_id ?? singleActive,
     phone: customer?.phone ?? '',
     address: customer?.address ?? '',
@@ -96,12 +98,24 @@ watch(
   { immediate: true },
 )
 
+function onNikInput(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const digits = input.value.replace(/\D/g, '').slice(0, 16)
+  form.nik = digits
+  input.value = digits
+}
+
 function validate(): boolean {
   resetErrors()
 
   const name = form.name.trim()
   if (!name) setError('name', 'Nama pelanggan wajib diisi.')
   else if (name.length > 150) setError('name', 'Nama maksimal 150 karakter.')
+
+  const nik = form.nik.trim()
+  if (nik && !/^\d{16}$/.test(nik)) {
+    setError('nik', 'NIK harus 16 digit angka.')
+  }
 
   if (!form.marketer_id) setError('marketer_id', 'Pemasar wajib dipilih.')
 
@@ -122,6 +136,7 @@ async function submit(): Promise<void> {
 
   const payload: CustomerUpdateRequest = {
     name: form.name.trim(),
+    nik: form.nik.trim(),
     phone: form.phone.trim(),
     address: form.address.trim(),
     notes: form.notes.trim(),
@@ -226,6 +241,26 @@ async function submit(): Promise<void> {
             Buka master pemasar →
           </RouterLink>
         </div>
+      </div>
+
+      <div>
+        <label :for="`${formId}-nik`" class="label">NIK</label>
+        <input
+          :id="`${formId}-nik`"
+          :value="form.nik"
+          type="text"
+          inputmode="numeric"
+          class="input font-mono"
+          placeholder="16 digit angka"
+          maxlength="16"
+          autocomplete="off"
+          :disabled="submitting"
+          @input="onNikInput"
+        />
+        <p v-if="errors.nik" class="mt-1 text-xs text-rose-600">{{ errors.nik }}</p>
+        <p v-else class="mt-1 text-xs text-slate-400">
+          Opsional. Harus 16 digit angka dan unik antar pelanggan.
+        </p>
       </div>
 
       <div>

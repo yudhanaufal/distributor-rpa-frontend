@@ -9,11 +9,13 @@ export type GoodsInStatus = 'ACTIVE' | 'CANCELLED'
 export interface GoodsInItemRequest {
   item_id: string
   qty: number
+  bonus_qty?: number
   buy_price: number
   disc1?: number
   disc2?: number
   disc3?: number
   disc4?: number
+  tax_rate?: number
 }
 
 export interface GoodsInCreateRequest {
@@ -48,6 +50,7 @@ export interface GoodsInItem {
   name?: string
   unit?: string
   qty: number
+  bonus_qty?: number
   buy_price: number
   disc1: number
   disc2: number
@@ -56,6 +59,8 @@ export interface GoodsInItem {
   net_unit_cost: number
   discount_amount: number
   subtotal: number
+  tax_rate?: number
+  tax_amount?: number
 }
 
 export interface GoodsInDetail {
@@ -68,6 +73,7 @@ export interface GoodsInDetail {
   notes?: string
   gross_total: number
   total_discount_amount: number
+  total_tax_amount?: number
   total_amount: number
   tax_category_snapshot?: string
   payable?: GoodsInPayable
@@ -89,6 +95,7 @@ export interface GoodsInSummary {
   item_count: number
   gross_total: number
   total_discount_amount: number
+  total_tax_amount?: number
   total_amount: number
   tax_category_snapshot?: string
   cancel_reason?: string
@@ -99,6 +106,7 @@ export interface GoodsInSummary {
 export interface GoodsInTotals {
   gross_total: number
   total_discount_amount: number
+  total_tax_amount?: number
   total_amount: number
 }
 
@@ -124,6 +132,7 @@ export interface LastPurchaseData {
   barcode?: string
   unit?: string
   qty: number
+  bonus_qty?: number
   buy_price: number
   disc1: number
   disc2: number
@@ -132,6 +141,8 @@ export interface LastPurchaseData {
   net_unit_cost: number
   discount_amount: number
   subtotal: number
+  tax_rate?: number
+  tax_amount?: number
 }
 
 export interface LastPurchasesResponse {
@@ -190,6 +201,7 @@ export interface SaleListItem {
   status: SaleStatus
   jumlah_item: number
   total_nominal: number
+  total_tax_amount?: number
   finalized_at?: string
   cancelled_at?: string
   cancel_reason?: string
@@ -205,6 +217,8 @@ export interface SaleItem {
   qty: number
   harga_jual: number
   subtotal: number
+  tax_rate?: number
+  tax_amount?: number
   is_harga_manual: boolean
 }
 
@@ -238,6 +252,7 @@ export interface SaleDetail {
   piutang?: SalePiutang | null
   items: SaleItem[]
   total_nominal: number
+  total_tax_amount?: number
   finalized_at?: string
   cancelled_at?: string
   cancelled_by?: string

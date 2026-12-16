@@ -2,7 +2,7 @@
 // Laporan Barang Masuk
 // ===========================================================================
 
-export type BarangMasukMode = 'detail' | 'barang'
+export type BarangMasukMode = 'detail' | 'barang' | 'produk' | 'nota'
 
 export interface BarangMasukRow {
   tanggal?: string
@@ -25,6 +25,122 @@ export interface BarangMasukResponse {
   mode?: BarangMasukMode | string
   data: BarangMasukRow[]
   summary?: BarangMasukSummary
+}
+
+export interface BarangMasukRekapBarangRow {
+  barang_id: string
+  barcode?: string
+  nama_barang?: string
+  satuan?: string
+  total_jumlah?: number
+  total_nominal?: number
+  jumlah_nota?: number
+  transaksi?: BarangMasukRow[]
+}
+
+export interface BarangMasukRekapResponse {
+  success: boolean
+  mode?: BarangMasukMode | string
+  data: BarangMasukRekapBarangRow[]
+  summary?: BarangMasukSummary
+}
+
+export interface BarangMasukNotaItem {
+  tanggal?: string
+  nomor_nota?: string
+  nama_barang?: string
+  satuan?: string
+  jumlah?: number
+  harga_beli?: number
+  total_nota?: number
+  pemasok?: string
+}
+
+export interface BarangMasukNotaRow {
+  nota_id: string
+  nomor_nota?: string
+  tanggal?: string
+  supplier?: string
+  total_nota?: number
+  jumlah_item?: number
+  items?: BarangMasukNotaItem[]
+}
+
+export interface BarangMasukNotaResponse {
+  success: boolean
+  mode?: BarangMasukMode | string
+  data: BarangMasukNotaRow[]
+  summary?: BarangMasukSummary
+}
+
+export type BarangMasukReportResponse =
+  | BarangMasukResponse
+  | BarangMasukRekapResponse
+  | BarangMasukNotaResponse
+
+// ===========================================================================
+// Laporan Pajak Barang Keluar
+// ===========================================================================
+
+export type TaxStatus = 'PAJAK' | 'NON_PAJAK'
+
+export interface PajakBarangKeluarRow {
+  nota_id: string
+  nomor_invoice?: string
+  tanggal?: string
+  pelanggan_id?: string | null
+  nama_pelanggan?: string
+  jumlah_item?: number
+  total_dpp?: number
+  total_ppn?: number
+  total_nilai_transaksi?: number
+}
+
+export interface PajakBarangKeluarSummary {
+  jumlah_invoice?: number
+  total_dpp?: number
+  total_ppn?: number
+  total_nilai_transaksi?: number
+}
+
+export interface PajakBarangKeluarResponse {
+  success: boolean
+  data: PajakBarangKeluarRow[]
+  summary?: PajakBarangKeluarSummary
+}
+
+export interface PajakBarangKeluarItem {
+  barang_id?: string
+  barcode?: string
+  nama_barang?: string
+  satuan?: string
+  jumlah?: number
+  harga_jual?: number
+  dpp?: number
+  tax_rate?: number
+  nilai_ppn?: number
+  total_nilai?: number
+  tax_status?: TaxStatus | string
+  supplier_id?: string | null
+  supplier_name?: string
+}
+
+export interface PajakBarangKeluarDetailData {
+  nota_id?: string
+  nomor_invoice?: string
+  tanggal?: string
+  pelanggan_id?: string | null
+  nama_pelanggan?: string
+  jumlah_item?: number
+  total_dpp?: number
+  total_ppn?: number
+  total_nilai_transaksi?: number
+  items: PajakBarangKeluarItem[]
+}
+
+export interface PajakBarangKeluarDetailResponse {
+  success: boolean
+  data: PajakBarangKeluarDetailData
 }
 
 // ===========================================================================
@@ -133,9 +249,18 @@ export interface KartuHutangSummary {
   sisa?: number
 }
 
+export interface KartuHutangTotal {
+  jumlah_supplier?: number
+  total_hutang_sebelumnya?: number
+  total_pembelian_hutang?: number
+  total_pembayaran?: number
+  total_sisa?: number
+}
+
 export interface KartuHutangSummaryResponse {
   success: boolean
   data: KartuHutangSummary[]
+  summary?: KartuHutangTotal
 }
 
 export interface KartuHutangDetailRow {
@@ -160,9 +285,18 @@ export interface KartuPiutangSummary {
   sisa?: number
 }
 
+export interface KartuPiutangTotal {
+  jumlah_pelanggan?: number
+  total_piutang_sebelumnya?: number
+  total_penjualan_piutang?: number
+  total_pembayaran?: number
+  total_sisa?: number
+}
+
 export interface KartuPiutangSummaryResponse {
   success: boolean
   data: KartuPiutangSummary[]
+  summary?: KartuPiutangTotal
 }
 
 export interface KartuPiutangDetailRow {

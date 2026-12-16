@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { Pencil, Plus, RefreshCw } from '@lucide/vue'
+import { Download, FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Upload } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchField from '@/components/common/SearchField.vue'
 import DataTable from '@/components/common/DataTable.vue'
@@ -8,9 +8,19 @@ import PaginationBar from '@/components/common/PaginationBar.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import type { DataTableColumn } from '@/components/common/table'
 import CustomerFormModal from '@/components/master/CustomerFormModal.vue'
-import { listCustomers, listMarketers } from '@/api/endpoints/master'
+import ImportExcelModal from '@/components/common/ImportExcelModal.vue'
+import {
+  downloadCustomersImportTemplate,
+  exportCustomersExcel,
+  listCustomers,
+  listMarketers,
+} from '@/api/endpoints/master'
 import type { Customer, Marketer } from '@/api/types/master'
 import { usePaginatedList } from '@/composables/usePaginatedList'
+import { useToastStore } from '@/stores/toast'
+import { saveDownloadedFile } from '@/utils/download'
+
+const toast = useToastStore()
 
 const activeFilter = ref<'' | 'true' | 'false'>('')
 const marketerFilter = ref('')
@@ -83,8 +93,45 @@ function handleSaved(): void {
   else resetAndLoad()
 }
 
+const importOpen = ref(false)
+const downloadingTemplate = ref(false)
+const exporting = ref(false)
+
+async function downloadTemplate(): Promise<void> {
+  if (downloadingTemplate.value) return
+  downloadingTemplate.value = true
+  try {
+    const file = await downloadCustomersImportTemplate()
+    saveDownloadedFile(file)
+    toast.success('Template diunduh', file.filename)
+  } catch {
+    // Notifikasi error sudah ditampilkan interceptor API.
+  } finally {
+    downloadingTemplate.value = false
+  }
+}
+
+async function exportCustomers(): Promise<void> {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    const file = await exportCustomersExcel()
+    saveDownloadedFile(file)
+    toast.success('Ekspor pelanggan berhasil', file.filename)
+  } catch {
+    // Notifikasi error sudah ditampilkan interceptor API.
+  } finally {
+    exporting.value = false
+  }
+}
+
+function handleImported(): void {
+  resetAndLoad()
+}
+
 const columns: DataTableColumn[] = [
   { key: 'customer', label: 'Pelanggan', width: '17rem' },
+  { key: 'nik', label: 'NIK', width: '9.5rem' },
   { key: 'marketer', label: 'Pemasar' },
   { key: 'phone', label: 'Telepon' },
   { key: 'address', label: 'Alamat' },
@@ -100,6 +147,37 @@ const columns: DataTableColumn[] = [
       description="Kelola pelanggan beserta pemasar/area penanggung jawab. Pelanggan Biasa adalah data bawaan sistem."
     >
       <template #actions>
+        <button
+          v-can="'master.pelanggan.read'"
+          type="button"
+          class="btn btn-secondary"
+          :disabled="downloadingTemplate"
+          @click="downloadTemplate"
+        >
+          <Loader2 v-if="downloadingTemplate" class="h-4 w-4 animate-spin" />
+          <Download v-else class="h-4 w-4" />
+          Template
+        </button>
+        <button
+          v-can="'master.pelanggan.read'"
+          type="button"
+          class="btn btn-secondary"
+          :disabled="exporting"
+          @click="exportCustomers"
+        >
+          <Loader2 v-if="exporting" class="h-4 w-4 animate-spin" />
+          <FileSpreadsheet v-else class="h-4 w-4" />
+          Export Excel
+        </button>
+        <button
+          v-can="'master.pelanggan.write'"
+          type="button"
+          class="btn btn-secondary"
+          @click="importOpen = true"
+        >
+          <Upload class="h-4 w-4" />
+          Import Excel
+        </button>
         <button
           v-can="'master.pelanggan.write'"
           type="button"
@@ -121,7 +199,7 @@ const columns: DataTableColumn[] = [
     <div class="card overflow-hidden">
       <div class="flex flex-col gap-3 border-b border-slate-100 p-4 lg:flex-row lg:items-center">
         <div class="lg:max-w-sm lg:flex-1">
-          <SearchField v-model="search" placeholder="Cari nama atau telepon…" />
+          <SearchField v-model="search" placeholder="Cari nama, telepon, atau NIK…" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -185,6 +263,7 @@ const columns: DataTableColumn[] = [
               {{ item.notes }}
             </p>
           </td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ item.nik || '—' }}</td>
           <td class="px-4 py-3 text-slate-600">{{ item.marketer_name || '—' }}</td>
           <td class="px-4 py-3 text-slate-600">{{ item.phone || '—' }}</td>
           <td class="max-w-xs px-4 py-3">
@@ -227,6 +306,13 @@ const columns: DataTableColumn[] = [
       :marketers="marketers"
       @close="formOpen = false"
       @saved="handleSaved"
+    />
+
+    <ImportExcelModal
+      :open="importOpen"
+      kind="customers"
+      @close="importOpen = false"
+      @saved="handleImported"
     />
   </div>
 </template>

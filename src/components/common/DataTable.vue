@@ -59,12 +59,12 @@ function alignClass(align: DataTableColumn['align']): string {
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-slate-100 bg-white">
+        <tbody class="divide-y divide-slate-100">
           <template v-if="loading && !items.length">
-            <tr v-for="row in 6" :key="row">
+            <tr v-for="row in 6" :key="row" class="odd:bg-white even:bg-blue-50">
               <td v-for="column in columns" :key="column.key" class="px-4 py-3.5">
                 <div
-                  class="h-3.5 animate-pulse rounded bg-slate-100"
+                  class="h-3.5 animate-pulse rounded bg-slate-200/70"
                   :class="
                     column.align === 'right'
                       ? 'ml-auto w-16'
@@ -95,7 +95,7 @@ function alignClass(align: DataTableColumn['align']): string {
             <tr
               v-for="(item, index) in items"
               :key="item.id"
-              class="transition-colors hover:bg-slate-50/80"
+              class="transition-colors odd:bg-white even:bg-blue-50 hover:bg-slate-200"
             >
               <slot name="row" :item="item" :index="index" />
             </tr>

@@ -98,6 +98,7 @@ watch(
               <th class="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Diskon 1–4</th>
               <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HPP Bersih</th>
               <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Diskon Rp</th>
+              <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">PPN</th>
               <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Subtotal</th>
             </tr>
           </thead>
@@ -114,13 +115,20 @@ watch(
               </td>
               <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ formatRupiah(item.net_unit_cost) }}</td>
               <td class="px-3 py-2.5 text-right tabular-nums text-rose-600">{{ formatRupiah(item.discount_amount) }}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                <template v-if="Number(item.tax_amount ?? 0) > 0">
+                  <span class="block">{{ formatRupiah(item.tax_amount) }}</span>
+                  <span class="text-[10px] text-slate-400">{{ item.tax_rate ?? 0 }}%</span>
+                </template>
+                <span v-else class="text-slate-400">—</span>
+              </td>
               <td class="px-3 py-2.5 text-right font-semibold tabular-nums text-slate-800">{{ formatRupiah(item.subtotal) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <div class="grid gap-3 sm:grid-cols-3">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
           <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal Kotor</p>
           <p class="mt-0.5 text-sm font-semibold tabular-nums text-slate-800">{{ formatRupiah(note.gross_total) }}</p>
@@ -128,6 +136,10 @@ watch(
         <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5">
           <p class="text-[11px] font-semibold uppercase tracking-wide text-rose-600">Total Diskon</p>
           <p class="mt-0.5 text-sm font-semibold tabular-nums text-rose-700">{{ formatRupiah(note.total_discount_amount) }}</p>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total PPN</p>
+          <p class="mt-0.5 text-sm font-semibold tabular-nums text-slate-800">{{ formatRupiah(note.total_tax_amount ?? 0) }}</p>
         </div>
         <div class="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5">
           <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-700">Total Nota</p>

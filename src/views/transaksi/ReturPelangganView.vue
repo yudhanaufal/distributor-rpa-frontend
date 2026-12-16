@@ -97,13 +97,7 @@ const columns: DataTableColumn[] = [
 
 <template>
   <div class="space-y-5">
-    <div class="flex items-start gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">
-      <Info class="mt-0.5 h-4 w-4 shrink-0" />
-      <p>
-        Transaksi retur hanya memengaruhi stok barang dan tidak mengubah saldo
-        piutang/hutang maupun arus kas.
-      </p>
-    </div>
+    
 
     <PageHeader
       title="Retur dari Pelanggan"

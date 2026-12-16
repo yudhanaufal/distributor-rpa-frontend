@@ -3,16 +3,18 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft,
-  History,
   Loader2,
-  Plus,
+  PackageSearch,
   Trash2,
 } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import ProductPicker from '@/components/common/ProductPicker.vue'
 import CurrencyInput from '@/components/common/CurrencyInput.vue'
+import NumberInput from '@/components/common/NumberInput.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import SalesItemPickerModal, {
+  type SalesPickerSelection,
+} from '@/components/transaksi/SalesItemPickerModal.vue'
 import { ApiError } from '@/api/errors'
 import { listCustomers, getItem } from '@/api/endpoints/master'
 import {
@@ -35,7 +37,7 @@ import {
   localDateTimeToIso,
   nowLocalDateTimeInput,
 } from '@/utils/date'
-import { formatDateTime, formatNumber, formatRupiah } from '@/utils/format'
+import { formatNumber, formatRupiah } from '@/utils/format'
 
 interface CustomerOption {
   id: string
@@ -93,6 +95,7 @@ const loadingNote = ref(false)
 const noteError = ref<string | null>(null)
 const loadedNote = ref<SaleDetail | null>(null)
 
+const pickerOpen = ref(false)
 const addingItem = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
@@ -209,14 +212,16 @@ async function addItem(
       return
     }
 
-    const price = preset?.price ?? masterPrice(item, priceCategory.value)
+    const rawPrice = preset?.price ?? masterPrice(item, priceCategory.value)
+    const price = rawPrice > 0 ? rawPrice : null
     rows.value.push({
       key: rowKey++,
       item,
-      qty: addQty,
+      qty: preset?.qty ?? null,
       harga_jual: price,
       manual:
-        preset?.manual ?? Number(price) !== masterPrice(item, priceCategory.value),
+        preset?.manual ??
+        (price !== null && Number(price) !== masterPrice(item, priceCategory.value)),
       stokTersedia: available,
       originalQty: 0,
     })
@@ -225,11 +230,7 @@ async function addItem(
   }
 }
 
-function onPickItem(item: Item): void {
-  void addItem(toRowItem(item))
-}
-
-function useHistory(purchase: PriceHistoryData): void {
+async function addHistoryItem(purchase: PriceHistoryData): Promise<void> {
   const item: SaleRowItem = {
     id: purchase.barang_id,
     name: purchase.nama_barang,
@@ -241,13 +242,19 @@ function useHistory(purchase: PriceHistoryData): void {
     hj4: Number(purchase.hj4 ?? 0),
   }
 
-  void addItem(item, {
+  await addItem(item, {
     price: Number(purchase.harga_terakhir ?? 0),
-    qty: 1,
     manual:
       Number(purchase.harga_terakhir ?? 0) !==
       masterPrice(item, priceCategory.value),
   })
+}
+
+async function onPickSelections(selections: SalesPickerSelection[]): Promise<void> {
+  for (const selection of selections) {
+    if (selection.kind === 'history') await addHistoryItem(selection.history)
+    else await addItem(toRowItem(selection.item))
+  }
 }
 
 function onPriceChange(row: SaleRow, value: number | null): void {
@@ -270,8 +277,11 @@ function qtyError(row: SaleRow): string | null {
 }
 
 function priceError(row: SaleRow): string | null {
+  if (row.harga_jual === null || row.harga_jual === undefined) {
+    return 'Harga jual wajib diisi.'
+  }
   const price = Number(row.harga_jual)
-  if (row.harga_jual === null || !Number.isFinite(price) || price < 0) {
+  if (!Number.isFinite(price) || price < 0) {
     return 'Harga jual tidak boleh negatif.'
   }
   return null
@@ -286,7 +296,9 @@ const totalNominal = computed(() =>
 
 watch(priceCategory, () => {
   for (const row of rows.value) {
-    if (!row.manual) row.harga_jual = masterPrice(row.item, priceCategory.value)
+    if (row.manual) continue
+    const next = masterPrice(row.item, priceCategory.value)
+    row.harga_jual = next > 0 ? next : null
   }
 })
 
@@ -586,74 +598,6 @@ async function submit(): Promise<void> {
         </div>
       </section>
 
-      <!-- Riwayat harga pelanggan -->
-      <section
-        v-if="customerId && !selectedCustomer?.is_walk_in_default"
-        class="card overflow-hidden"
-      >
-        <div class="card-header">
-          <div class="flex items-center gap-2">
-            <History class="h-4 w-4 text-slate-500" />
-            <h3 class="card-title">Riwayat Harga Terakhir Pelanggan</h3>
-          </div>
-          <span class="text-xs text-slate-400">Acuan negosiasi harga jual</span>
-        </div>
-
-        <div v-if="historyLoading" class="space-y-2 p-4">
-          <div v-for="n in 3" :key="n" class="h-9 animate-pulse rounded bg-slate-100" />
-        </div>
-
-        <EmptyState
-          v-else-if="!priceHistory.length"
-          title="Belum ada riwayat harga"
-          description="Harga terakhir akan tercatat setelah nota final pelanggan ini."
-        />
-
-        <div v-else class="max-h-72 overflow-auto">
-          <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="sticky top-0 bg-slate-50">
-              <tr>
-                <th class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Barang</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Harga Terakhir</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HJ1</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HJ2</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HJ3</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HJ4</th>
-                <th class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Terakhir</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr v-for="history in priceHistory" :key="history.barang_id">
-                <td class="px-4 py-2.5">
-                  <p class="font-medium text-slate-800">{{ history.nama_barang }}</p>
-                  <p class="font-mono text-xs text-slate-400">{{ history.barcode }} · {{ history.satuan }}</p>
-                </td>
-                <td class="px-4 py-2.5 text-right font-semibold tabular-nums text-brand-700">
-                  {{ formatRupiah(history.harga_terakhir) }}
-                </td>
-                <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">{{ formatRupiah(history.hj1) }}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">{{ formatRupiah(history.hj2) }}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">{{ formatRupiah(history.hj3) }}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">{{ formatRupiah(history.hj4) }}</td>
-                <td class="px-4 py-2.5 text-xs text-slate-500">{{ formatDateTime(history.tanggal_transaksi_terakhir) }}</td>
-                <td class="px-4 py-2.5 text-right">
-                  <button
-                    type="button"
-                    class="btn btn-secondary px-2.5 py-1.5 text-xs"
-                    :disabled="submitting || addingItem"
-                    @click="useHistory(history)"
-                  >
-                    <Plus class="h-3.5 w-3.5" />
-                    Pakai
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <!-- Item nota -->
       <section class="card">
         <div class="card-header flex-wrap gap-3">
@@ -663,12 +607,16 @@ async function submit(): Promise<void> {
               Produk duplikat otomatis digabung; qty tidak boleh melebihi stok tersedia.
             </p>
           </div>
-          <div class="w-full sm:w-80">
-            <ProductPicker
-              placeholder="Cari barang untuk ditambahkan…"
+          <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <button
+              type="button"
+              class="btn btn-secondary"
               :disabled="submitting || addingItem"
-              @select="onPickItem"
-            />
+              @click="pickerOpen = true"
+            >
+              <PackageSearch class="h-4 w-4" />
+              Pilih Barang
+            </button>
           </div>
         </div>
 
@@ -679,7 +627,7 @@ async function submit(): Promise<void> {
         <EmptyState
           v-if="!rows.length"
           title="Belum ada item"
-          description="Cari barang di atas atau gunakan riwayat harga pelanggan."
+          description="Gunakan tombol Pilih Barang atau riwayat harga pelanggan di dalam modal."
         />
 
         <div v-else class="overflow-x-auto">
@@ -710,11 +658,8 @@ async function submit(): Promise<void> {
                   </p>
                 </td>
                 <td class="px-3 py-3">
-                  <input
-                    v-model.number="row.qty"
-                    type="number"
-                    min="0"
-                    step="any"
+                  <NumberInput
+                    v-model="row.qty"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :class="qtyError(row) ? 'border-rose-300' : ''"
                     :disabled="submitting"
@@ -779,5 +724,15 @@ async function submit(): Promise<void> {
         </button>
       </div>
     </form>
+
+    <SalesItemPickerModal
+      :open="pickerOpen"
+      :price-history="priceHistory"
+      :history-loading="historyLoading"
+      :has-customer="Boolean(customerId)"
+      :is-walk-in="Boolean(selectedCustomer?.is_walk_in_default)"
+      @close="pickerOpen = false"
+      @select="onPickSelections"
+    />
   </div>
 </template>

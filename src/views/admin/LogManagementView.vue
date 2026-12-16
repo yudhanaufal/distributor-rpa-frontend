@@ -6,6 +6,7 @@ import SearchField from '@/components/common/SearchField.vue'
 import ReportTable, { type ReportColumn } from '@/components/reports/ReportTable.vue'
 import PaginationBar from '@/components/common/PaginationBar.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
+import NumberInput from '@/components/common/NumberInput.vue'
 import ConfirmActionModal from '@/components/common/ConfirmActionModal.vue'
 import AuditDetailModal from '@/components/logs/AuditDetailModal.vue'
 import ErrorDetailModal from '@/components/logs/ErrorDetailModal.vue'
@@ -376,7 +377,14 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
             </select>
           </div>
           <div class="lg:col-span-1">
-            <input v-model="errorStatusCode" type="number" class="input" placeholder="Status" aria-label="Filter status code" />
+            <NumberInput
+              :model-value="errorStatusCode ? Number(errorStatusCode) : null"
+              integer
+              class="input"
+              placeholder="Status"
+              aria-label="Filter status code"
+              @update:model-value="errorStatusCode = $event === null ? '' : String($event)"
+            />
           </div>
           <div class="lg:col-span-2">
             <input v-model="errorRequestId" type="text" class="input" placeholder="Request ID" aria-label="Filter request ID" />

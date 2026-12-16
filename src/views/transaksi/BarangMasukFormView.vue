@@ -3,18 +3,20 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ArrowLeft,
-  History,
   Loader2,
   PackagePlus,
-  Plus,
+  PackageSearch,
   Trash2,
 } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import ProductPicker from '@/components/common/ProductPicker.vue'
 import CurrencyInput from '@/components/common/CurrencyInput.vue'
+import NumberInput from '@/components/common/NumberInput.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ItemFormModal from '@/components/master/ItemFormModal.vue'
+import GoodsInItemPickerModal, {
+  type GoodsInPickerSelection,
+} from '@/components/transaksi/GoodsInItemPickerModal.vue'
 import { ApiError } from '@/api/errors'
 import { listSuppliers } from '@/api/endpoints/master'
 import { createGoodsIn, listLastPurchases } from '@/api/endpoints/transactions'
@@ -31,12 +33,20 @@ interface RowItem {
   name: string
   barcode?: string
   unit?: string
+  qty_per_carton?: number
 }
+
+/** Tarif PPN default acuan preview klien; perhitungan final dilakukan backend. */
+const DEFAULT_PPN_RATE = 11
 
 interface GoodsInRow {
   key: number
   item: RowItem
+  /** Qty dalam karton; sinkron dengan qty (pcs) melalui qty_per_carton. */
+  qty_carton: number | null
+  /** Qty dalam satuan dasar (pcs) — nilai yang dikirim sebagai `qty`. */
   qty: number | null
+  bonus_qty: number | null
   buy_price: number | null
   disc1: number | null
   disc2: number | null
@@ -59,6 +69,7 @@ let rowKey = 1
 const historyLoading = ref(false)
 const lastPurchases = ref<LastPurchaseData[]>([])
 
+const pickerOpen = ref(false)
 const itemModalOpen = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
@@ -101,24 +112,64 @@ function rowItem(item: Item): RowItem {
     name: item.name,
     barcode: item.barcode,
     unit: item.unit,
+    qty_per_carton: item.qty_per_carton,
   }
 }
 
-function addItem(item: RowItem, preset?: Partial<GoodsInRow>): void {
-  rows.value.push({
+function addItem(item: RowItem, preset?: Partial<GoodsInRow>): GoodsInRow {
+  const row: GoodsInRow = {
     key: rowKey++,
     item,
-    qty: preset?.qty ?? 1,
-    buy_price: preset?.buy_price ?? 0,
-    disc1: preset?.disc1 ?? 0,
-    disc2: preset?.disc2 ?? 0,
-    disc3: preset?.disc3 ?? 0,
-    disc4: preset?.disc4 ?? 0,
-  })
+    qty_carton: preset?.qty_carton ?? null,
+    qty: preset?.qty ?? null,
+    bonus_qty: preset?.bonus_qty ?? null,
+    buy_price: preset?.buy_price ?? null,
+    disc1: preset?.disc1 ?? null,
+    disc2: preset?.disc2 ?? null,
+    disc3: preset?.disc3 ?? null,
+    disc4: preset?.disc4 ?? null,
+  }
+  rows.value.push(row)
+  return row
 }
 
-function onPickItem(item: Item): void {
-  addItem(rowItem(item))
+function roundQty(value: number, decimals = 4): number {
+  const factor = 10 ** decimals
+  return Math.round(value * factor) / factor
+}
+
+function cartonSize(row: GoodsInRow): number {
+  const size = Number(row.item.qty_per_carton ?? 0)
+  return Number.isFinite(size) && size > 0 ? size : 0
+}
+
+/** Input qty karton → otomatis isi qty pcs. */
+function onCartonQtyInput(row: GoodsInRow, value: number | null): void {
+  row.qty_carton = value
+  if (value === null) {
+    row.qty = null
+    return
+  }
+  const size = cartonSize(row)
+  if (size > 0) row.qty = roundQty(value * size)
+}
+
+/** Input qty pcs → otomatis isi qty karton. */
+function onPcsQtyInput(row: GoodsInRow, value: number | null): void {
+  row.qty = value
+  if (value === null) {
+    row.qty_carton = null
+    return
+  }
+  const size = cartonSize(row)
+  if (size > 0) row.qty_carton = roundQty(value / size)
+}
+
+function onPickSelections(selections: GoodsInPickerSelection[]): void {
+  for (const selection of selections) {
+    if (selection.kind === 'history') useHistory(selection.purchase)
+    else addItem(rowItem(selection.item))
+  }
 }
 
 function useHistory(purchase: LastPurchaseData): void {
@@ -130,14 +181,24 @@ function useHistory(purchase: LastPurchaseData): void {
       unit: purchase.unit,
     },
     {
-      qty: 1,
-      buy_price: purchase.buy_price,
-      disc1: purchase.disc1 ?? 0,
-      disc2: purchase.disc2 ?? 0,
-      disc3: purchase.disc3 ?? 0,
-      disc4: purchase.disc4 ?? 0,
+      buy_price: purchase.buy_price > 0 ? purchase.buy_price : null,
+      disc1: purchase.disc1 ? purchase.disc1 : null,
+      disc2: purchase.disc2 ? purchase.disc2 : null,
+      disc3: purchase.disc3 ? purchase.disc3 : null,
+      disc4: purchase.disc4 ? purchase.disc4 : null,
     },
   )
+}
+
+/** Toggle PPN per nota — saat ON semua baris dikenai PPN {{ DEFAULT_PPN_RATE }}%. */
+const ppnEnabled = ref(true)
+
+function rowTaxRate(_row: GoodsInRow): number {
+  return ppnEnabled.value ? DEFAULT_PPN_RATE : 0
+}
+
+function rowTaxAmount(row: GoodsInRow): number {
+  return rowCalculation(row).taxAmount
 }
 
 function onQuickItemSaved(item: Item): void {
@@ -153,25 +214,31 @@ function rowCalculation(row: GoodsInRow) {
   return computeTieredDiscount({
     buy_price: Number(row.buy_price ?? 0),
     qty: Number(row.qty ?? 0),
+    bonus_qty: Number(row.bonus_qty ?? 0),
     disc1: row.disc1,
     disc2: row.disc2,
     disc3: row.disc3,
     disc4: row.disc4,
+    tax_rate: rowTaxRate(row),
   })
 }
 
 const totals = computed(() => {
-  return rows.value.reduce(
+  const base = rows.value.reduce(
     (accumulator, row) => {
       const calc = rowCalculation(row)
       accumulator.gross += calc.gross
       accumulator.discount += calc.discountAmount
       accumulator.net += calc.subtotal
+      accumulator.tax += rowTaxAmount(row)
       return accumulator
     },
-    { gross: 0, discount: 0, net: 0 },
+    { gross: 0, discount: 0, net: 0, tax: 0 },
   )
+  return base
 })
+
+const grandTotal = computed(() => totals.value.net + totals.value.tax)
 
 function validate(): boolean {
   resetErrors()
@@ -189,8 +256,14 @@ function validate(): boolean {
       setError(`qty_${row.key}`, 'Qty harus lebih dari 0.')
     }
     const price = Number(row.buy_price)
-    if (row.buy_price === null || !Number.isFinite(price) || price < 0) {
+    if (row.buy_price === null || row.buy_price === undefined) {
+      setError(`price_${row.key}`, 'Harga beli wajib diisi.')
+    } else if (!Number.isFinite(price) || price < 0) {
       setError(`price_${row.key}`, 'Harga beli tidak boleh negatif.')
+    }
+    const bonus = Number(row.bonus_qty ?? 0)
+    if (!Number.isFinite(bonus) || bonus < 0) {
+      setError(`bonus_${row.key}`, 'Bonus qty tidak boleh negatif.')
     }
     for (const disc of [row.disc1, row.disc2, row.disc3, row.disc4]) {
       const value = Number(disc ?? 0)
@@ -217,11 +290,13 @@ async function submit(): Promise<void> {
       items: rows.value.map((row) => ({
         item_id: row.item.id,
         qty: Number(row.qty),
+        bonus_qty: Number(row.bonus_qty ?? 0),
         buy_price: Number(row.buy_price ?? 0),
         disc1: Number(row.disc1 ?? 0),
         disc2: Number(row.disc2 ?? 0),
         disc3: Number(row.disc3 ?? 0),
         disc4: Number(row.disc4 ?? 0),
+        tax_rate: rowTaxRate(row),
       })),
     })
 
@@ -313,91 +388,56 @@ async function submit(): Promise<void> {
         </div>
       </section>
 
-      <!-- Riwayat pembelian supplier -->
-      <section v-if="supplierId" class="card overflow-hidden">
-        <div class="card-header">
-          <div class="flex items-center gap-2">
-            <History class="h-4 w-4 text-slate-500" />
-            <h3 class="card-title">Riwayat Pembelian Terakhir Supplier</h3>
-          </div>
-          <span class="text-xs text-slate-400">Referensi harga beli & diskon terakhir</span>
-        </div>
-
-        <div v-if="historyLoading" class="space-y-2 p-4">
-          <div v-for="n in 3" :key="n" class="h-9 animate-pulse rounded bg-slate-100" />
-        </div>
-
-        <EmptyState
-          v-else-if="!lastPurchases.length"
-          title="Belum ada riwayat pembelian"
-          description="Nota aktif dari supplier ini akan tampil sebagai referensi harga."
-        />
-
-        <div v-else class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50">
-              <tr>
-                <th class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Barang</th>
-                <th class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nota</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Harga Beli</th>
-                <th class="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Diskon 1–4</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HPP Bersih</th>
-                <th class="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              <tr v-for="purchase in lastPurchases" :key="`${purchase.goods_in_note_id}-${purchase.item_id}`">
-                <td class="px-4 py-2.5">
-                  <p class="font-medium text-slate-800">{{ purchase.name }}</p>
-                  <p class="font-mono text-xs text-slate-400">{{ purchase.barcode }}</p>
-                </td>
-                <td class="px-4 py-2.5 text-slate-600">
-                  <p class="font-mono text-xs">{{ purchase.note_number }}</p>
-                  <p class="text-xs text-slate-400">{{ formatDate(purchase.note_date) }}</p>
-                </td>
-                <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">
-                  {{ formatRupiah(purchase.buy_price) }}
-                </td>
-                <td class="px-4 py-2.5 text-xs tabular-nums text-slate-500">
-                  {{ purchase.disc1 }}% · {{ purchase.disc2 }}% · {{ purchase.disc3 }}% · {{ purchase.disc4 }}%
-                </td>
-                <td class="px-4 py-2.5 text-right font-medium tabular-nums text-slate-700">
-                  {{ formatRupiah(purchase.net_unit_cost) }}
-                </td>
-                <td class="px-4 py-2.5 text-right">
-                  <button
-                    type="button"
-                    class="btn btn-secondary px-2.5 py-1.5 text-xs"
-                    :disabled="submitting"
-                    @click="useHistory(purchase)"
-                  >
-                    <Plus class="h-3.5 w-3.5" />
-                    Pakai
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <!-- Item nota -->
       <section class="card">
         <div class="card-header flex-wrap gap-3">
           <div>
             <h3 class="card-title">Item Nota</h3>
             <p class="mt-0.5 text-xs text-slate-400">
-              Diskon 1–4 dihitung berurutan dari harga beli.
+              Qty karton &amp; pcs saling terisi otomatis. Urutan hitung: harga beli × qty ÷
+              (qty + bonus qty) → diskon 1–4 berurutan → PPN {{ DEFAULT_PPN_RATE }}% saat toggle
+              ON. HPP bersih &amp; subtotal sudah termasuk PPN.
             </p>
           </div>
-          <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <div class="sm:w-72">
-              <ProductPicker
-                placeholder="Cari barang untuk ditambahkan…"
-                :disabled="submitting"
-                @select="onPickItem"
-              />
-            </div>
+          <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              :disabled="submitting"
+              @click="pickerOpen = true"
+            >
+              <PackageSearch class="h-4 w-4" />
+              Pilih Barang
+            </button>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="ppnEnabled"
+              class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition"
+              :class="
+                ppnEnabled
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  : 'border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200'
+              "
+              :disabled="submitting"
+              :title="
+                ppnEnabled
+                  ? 'PPN aktif — klik untuk mematikan PPN nota ini'
+                  : 'PPN nonaktif — klik untuk mengaktifkan PPN nota ini'
+              "
+              @click="ppnEnabled = !ppnEnabled"
+            >
+              <span
+                class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition"
+                :class="ppnEnabled ? 'bg-emerald-500' : 'bg-slate-300'"
+              >
+                <span
+                  class="h-3 w-3 rounded-full bg-white shadow transition"
+                  :class="ppnEnabled ? 'translate-x-3.5' : 'translate-x-0.5'"
+                />
+              </span>
+              PPN {{ ppnEnabled ? 'ON' : 'OFF' }}
+            </button>
             <button
               v-can="'master.barang.write'"
               type="button"
@@ -426,13 +466,15 @@ async function submit(): Promise<void> {
             <thead class="bg-slate-50">
               <tr>
                 <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Barang</th>
-                <th class="w-24 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Qty</th>
-                <th class="w-40 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Harga Beli</th>
-                <th class="w-20 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D1 %</th>
-                <th class="w-20 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D2 %</th>
-                <th class="w-20 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D3 %</th>
-                <th class="w-20 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D4 %</th>
-                <th class="w-32 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HPP Bersih</th>
+                <th class="w-24 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Karton</th>
+                <th class="w-24 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Qty Pcs</th>
+                <th class="w-24 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Bonus Qty</th>
+                <th class="w-36 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Harga Beli</th>
+                <th class="w-16 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D1 %</th>
+                <th class="w-16 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D2 %</th>
+                <th class="w-16 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D3 %</th>
+                <th class="w-16 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">D4 %</th>
+                <th class="w-36 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">HPP Bersih</th>
                 <th class="w-32 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Subtotal</th>
                 <th class="w-14 px-3 py-3" />
               </tr>
@@ -444,9 +486,15 @@ async function submit(): Promise<void> {
                   <p class="text-xs text-slate-400">
                     <span class="font-mono">{{ row.item.barcode }}</span>
                     · {{ row.item.unit }}
+                    <template v-if="cartonSize(row) > 0">
+                      · 1 karton = {{ cartonSize(row) }} {{ row.item.unit }}
+                    </template>
                   </p>
                   <p v-if="errors[`qty_${row.key}`]" class="mt-1 text-xs text-rose-600">
                     {{ errors[`qty_${row.key}`] }}
+                  </p>
+                  <p v-if="errors[`bonus_${row.key}`]" class="mt-1 text-xs text-rose-600">
+                    {{ errors[`bonus_${row.key}`] }}
                   </p>
                   <p v-if="errors[`price_${row.key}`]" class="mt-1 text-xs text-rose-600">
                     {{ errors[`price_${row.key}`] }}
@@ -455,68 +503,80 @@ async function submit(): Promise<void> {
                     {{ errors[`disc_${row.key}`] }}
                   </p>
                 </td>
-                <td class="px-3 py-3">
-                  <input
-                    v-model.number="row.qty"
-                    type="number"
-                    min="0"
-                    step="any"
+                <td class="px-2 py-3">
+                  <NumberInput
+                    :model-value="row.qty_carton"
+                    class="input px-2 py-1.5 text-right tabular-nums"
+                    :disabled="submitting || cartonSize(row) <= 0"
+                    :placeholder="cartonSize(row) > 0 ? '' : '—'"
+                    @update:model-value="onCartonQtyInput(row, $event)"
+                  />
+                </td>
+                <td class="px-2 py-3">
+                  <NumberInput
+                    :model-value="row.qty"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :disabled="submitting"
+                    @update:model-value="onPcsQtyInput(row, $event)"
+                  />
+                </td>
+                <td class="px-2 py-3">
+                  <NumberInput
+                    v-model="row.bonus_qty"
+                    class="input px-2 py-1.5 text-right tabular-nums"
+                    :disabled="submitting"
+                    placeholder="0"
                   />
                 </td>
                 <td class="px-3 py-3">
                   <CurrencyInput v-model="row.buy_price" :disabled="submitting" />
                 </td>
                 <td class="px-2 py-3">
-                  <input
-                    v-model.number="row.disc1"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="any"
+                  <NumberInput
+                    v-model="row.disc1"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :disabled="submitting"
                   />
                 </td>
                 <td class="px-2 py-3">
-                  <input
-                    v-model.number="row.disc2"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="any"
+                  <NumberInput
+                    v-model="row.disc2"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :disabled="submitting"
                   />
                 </td>
                 <td class="px-2 py-3">
-                  <input
-                    v-model.number="row.disc3"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="any"
+                  <NumberInput
+                    v-model="row.disc3"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :disabled="submitting"
                   />
                 </td>
                 <td class="px-2 py-3">
-                  <input
-                    v-model.number="row.disc4"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="any"
+                  <NumberInput
+                    v-model="row.disc4"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :disabled="submitting"
                   />
                 </td>
                 <td class="px-3 py-3 text-right font-medium tabular-nums text-slate-700">
-                  {{ formatRupiah(rowCalculation(row).netUnitCost) }}
+                  <span class="block">{{ formatRupiah(rowCalculation(row).unitCostWithTax) }}</span>
+                  <span
+                    v-if="rowTaxRate(row) > 0"
+                    class="block text-[10px] font-normal text-slate-400"
+                  >
+                    Sebelum PPN {{ formatRupiah(rowCalculation(row).netUnitCost) }}
+                  </span>
+                  <span
+                    v-if="Number(row.bonus_qty ?? 0) > 0"
+                    class="block text-[10px] font-normal text-slate-400"
+                  >
+                    Efektif {{ formatRupiah(rowCalculation(row).effectivePrice) }}
+                  </span>
                 </td>
+
                 <td class="px-3 py-3 text-right font-semibold tabular-nums text-slate-800">
-                  {{ formatRupiah(rowCalculation(row).subtotal) }}
+                  {{ formatRupiah(rowCalculation(row).subtotalWithTax) }}
                 </td>
                 <td class="px-3 py-3 text-right">
                   <button
@@ -536,7 +596,7 @@ async function submit(): Promise<void> {
       </section>
 
       <!-- Ringkasan -->
-      <section class="grid gap-3 sm:grid-cols-3">
+      <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div class="card px-4 py-3">
           <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Subtotal Kotor</p>
           <p class="mt-1 text-lg font-semibold tabular-nums text-slate-800">
@@ -549,11 +609,23 @@ async function submit(): Promise<void> {
             − {{ formatRupiah(totals.discount) }}
           </p>
         </div>
+        <div class="card px-4 py-3">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Total PPN <span :class="ppnEnabled ? 'text-emerald-600' : 'text-slate-400'">({{ ppnEnabled ? 'ON' : 'OFF' }})</span>
+          </p>
+          <p class="mt-1 text-lg font-semibold tabular-nums text-slate-800">
+            {{ formatRupiah(totals.tax) }}
+          </p>
+          <p class="mt-0.5 text-[11px] text-slate-400">
+            Estimasi {{ DEFAULT_PPN_RATE }}% · dihitung final oleh server
+          </p>
+        </div>
         <div class="card border-brand-200 bg-brand-50/60 px-4 py-3">
           <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-700">Total Nota</p>
           <p class="mt-1 text-xl font-bold tabular-nums text-brand-900">
-            {{ formatRupiah(totals.net) }}
+            {{ formatRupiah(grandTotal) }}
           </p>
+          <p class="mt-0.5 text-[11px] text-brand-700/70">Termasuk PPN</p>
         </div>
       </section>
 
@@ -567,6 +639,15 @@ async function submit(): Promise<void> {
         </button>
       </div>
     </form>
+
+    <GoodsInItemPickerModal
+      :open="pickerOpen"
+      :last-purchases="lastPurchases"
+      :history-loading="historyLoading"
+      :has-supplier="Boolean(supplierId)"
+      @close="pickerOpen = false"
+      @select="onPickSelections"
+    />
 
     <ItemFormModal
       :open="itemModalOpen"

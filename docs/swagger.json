@@ -320,6 +320,151 @@
                 }
             }
         },
+        "/keuangan/hutang/alokasi-saldo": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Memindahkan/menggunakan saldo lebih supplier (FIFO) untuk memotong tagihan hutang. Tidak mengurangi kas maupun Arus Kas; tercatat sebagai pembayaran metode SALDO_KREDIT pada kartu hutang.\nPermission: keuangan.hutang.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Alokasikan saldo lebih supplier ke hutang",
+                "parameters": [
+                    {
+                        "description": "Data alokasi saldo lebih supplier",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/finance.CreatePayableAllocationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/finance.PayablePaymentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Saldo lebih tidak mencukupi atau nominal melebihi sisa hutang",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/keuangan/hutang/alokasi-saldo/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengubah alokasi saldo lebih (payment SALDO_KREDIT) ke tagihan hutang/nominal baru.\nPermission: keuangan.hutang.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Ubah alokasi saldo lebih supplier",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID alokasi/pembayaran saldo (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data alokasi baru",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/finance.CreatePayableAllocationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/finance.PayablePaymentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/keuangan/hutang/bayar": {
             "post": {
                 "security": [
@@ -598,6 +743,151 @@
                 }
             }
         },
+        "/keuangan/piutang/alokasi-saldo": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Memindahkan/menggunakan saldo lebih pelanggan (FIFO) untuk memotong tagihan piutang. Tidak menambah kas maupun Arus Kas; tercatat sebagai pembayaran metode SALDO_KREDIT pada kartu piutang.\nPermission: keuangan.piutang.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Alokasikan saldo lebih pelanggan ke piutang",
+                "parameters": [
+                    {
+                        "description": "Data alokasi saldo lebih pelanggan",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/finance.CreateReceivableAllocationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/finance.ReceivablePaymentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Saldo lebih tidak mencukupi atau nominal melebihi sisa piutang",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/keuangan/piutang/alokasi-saldo/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengubah alokasi saldo lebih (payment SALDO_KREDIT) ke tagihan piutang/nominal baru.\nPermission: keuangan.piutang.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Ubah alokasi saldo lebih pelanggan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID alokasi/pembayaran saldo (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data alokasi baru",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/finance.CreateReceivableAllocationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/finance.ReceivablePaymentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/keuangan/piutang/bayar": {
             "post": {
                 "security": [
@@ -787,6 +1077,120 @@
                     },
                     "422": {
                         "description": "Saldo sumber uang tidak mencukupi",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/keuangan/saldo-lebih/hutang": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengembalikan daftar saldo lebih/deposit supplier (supplier_credits) beserta sisa saldo.\nPermission: keuangan.hutang.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Daftar saldo lebih supplier",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter supplier (UUID)",
+                        "name": "supplier_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/finance.SupplierCreditListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/keuangan/saldo-lebih/piutang": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengembalikan daftar saldo lebih/deposit pelanggan (customer_credits) beserta sisa saldo per sumber (pembatalan nota atau kelebihan bayar).\nPermission: keuangan.piutang.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Daftar saldo lebih pelanggan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter pelanggan (UUID)",
+                        "name": "pelanggan_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/finance.CustomerCreditListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorResponse"
                         }
@@ -1149,6 +1553,84 @@
                 }
             }
         },
+        "/laporan/barang-masuk/produk/{barang_id}/mutasi": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menampilkan seluruh mutasi barang masuk (nota aktif) untuk satu produk dalam rentang tanggal, satu baris per nota-item.\nPermission: laporan.barang_masuk.read. Role default: manajer, admin; staff hanya jika diberi custom permission; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Laporan"
+                ],
+                "summary": "Mutasi barang masuk per produk",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID barang (UUID)",
+                        "name": "barang_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal awal (YYYY-MM-DD)",
+                        "name": "tanggal_awal",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal akhir (YYYY-MM-DD)",
+                        "name": "tanggal_akhir",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter supplier (UUID)",
+                        "name": "supplier_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/report.BarangMasukDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/laporan/kartu-hutang": {
             "get": {
                 "security": [
@@ -1171,6 +1653,12 @@
                         "name": "sampai_tanggal",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter supplier (UUID)",
+                        "name": "supplier_id",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1288,6 +1776,12 @@
                         "name": "sampai_tanggal",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter pelanggan (UUID)",
+                        "name": "pelanggan_id",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1727,6 +2221,87 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/report.BankResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/laporan/pajak-barang-keluar": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Memetakan Supplier - Transaksi Barang Keluar (nota FINAL) - rincian barang berpajak (DPP, tarif PPN, nilai PPN, total). Dikelompokkan berdasarkan supplier asal batch FIFO.\nPermission: laporan.pajak_barang_keluar.read. Role default: manajer; admin/staff hanya jika diberi custom permission; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Laporan"
+                ],
+                "summary": "Laporan pajak barang keluar",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Tanggal awal (YYYY-MM-DD)",
+                        "name": "tanggal_awal",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal akhir (YYYY-MM-DD)",
+                        "name": "tanggal_akhir",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter supplier (UUID)",
+                        "name": "supplier_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter pelanggan (UUID)",
+                        "name": "pelanggan_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "PAJAK",
+                            "NON_PAJAK"
+                        ],
+                        "type": "string",
+                        "description": "Filter status pajak barang",
+                        "name": "tax_status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/report.PajakBarangKeluarResponse"
                         }
                     },
                     "400": {
@@ -2914,6 +3489,142 @@
                 }
             }
         },
+        "/masters/customers/export": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengunduh seluruh data master pelanggan (termasuk NIK) dalam format Excel (.xlsx).\nPermission: master.pelanggan.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "produces": [
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ],
+                "tags": [
+                    "Master"
+                ],
+                "summary": "Export pelanggan ke Excel",
+                "responses": {
+                    "200": {
+                        "description": "File Excel pelanggan",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/masters/customers/import": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengunggah file Excel (.xlsx) berisi data pelanggan. Validasi per baris (format, kelengkapan, NIK 16 digit \u0026 unik, pemasar aktif) lalu menyimpan baris valid. Tambahkan ?preview=true untuk validasi tanpa menyimpan.\nPermission: master.pelanggan.write. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Master"
+                ],
+                "summary": "Import massal pelanggan dari Excel",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "File Excel (.xlsx)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Mode preview (tidak menyimpan)",
+                        "name": "preview",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/customer.ImportResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/masters/customers/import-template": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengunduh template Excel (.xlsx) untuk import massal master pelanggan (termasuk kolom NIK).\nPermission: master.pelanggan.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "produces": [
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ],
+                "tags": [
+                    "Master"
+                ],
+                "summary": "Unduh template import pelanggan",
+                "responses": {
+                    "200": {
+                        "description": "Template Excel",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/masters/customers/{id}": {
             "get": {
                 "security": [
@@ -3249,6 +3960,105 @@
                     },
                     "409": {
                         "description": "Barcode sudah digunakan",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/masters/items/import": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengunggah file Excel (.xlsx) berisi data barang. Validasi per baris (format, kelengkapan, duplikasi kode barang terhadap file/database) lalu menyimpan baris valid. Tambahkan ?preview=true untuk validasi tanpa menyimpan.\nPermission: master.barang.write. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Master"
+                ],
+                "summary": "Import massal barang dari Excel",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "File Excel (.xlsx)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Mode preview (tidak menyimpan)",
+                        "name": "preview",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/item.ImportResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/masters/items/import-template": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengunduh template Excel (.xlsx) untuk import massal master barang.\nPermission: master.barang.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "produces": [
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ],
+                "tags": [
+                    "Master"
+                ],
+                "summary": "Unduh template import barang",
+                "responses": {
+                    "200": {
+                        "description": "Template Excel",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorResponse"
                         }
@@ -5085,6 +5895,460 @@
                 }
             }
         },
+        "/stock-opnames": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil daftar sesi Stock Opname dengan filter status, tipe, rentang tanggal, pencarian nomor, dan pagination.\nPermission: persediaan.stock_opname.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Persediaan"
+                ],
+                "summary": "Daftar sesi stock opname",
+                "parameters": [
+                    {
+                        "enum": [
+                            "DRAFT",
+                            "COUNTING",
+                            "COMPLETED",
+                            "CANCELLED"
+                        ],
+                        "type": "string",
+                        "description": "Status sesi",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "FULL",
+                            "PARSIAL"
+                        ],
+                        "type": "string",
+                        "description": "Tipe opname",
+                        "name": "opname_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal awal opname (YYYY-MM-DD)",
+                        "name": "start_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal akhir opname (YYYY-MM-DD)",
+                        "name": "end_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cari nomor opname",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (maksimal 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.ListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membuat sesi Stock Opname FULL (memuat seluruh SKU aktif dan mengunci mutasi stok item terkait) atau PARSIAL (filter kategori/lokasi-rak/supplier atau pilihan SKU manual; item di luar daftar tidak dikunci).\nPermission: persediaan.stock_opname.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Persediaan"
+                ],
+                "summary": "Buat sesi stock opname",
+                "parameters": [
+                    {
+                        "description": "Data sesi stock opname",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.CreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.DetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Sesi FULL aktif sudah ada (ACTIVE_FULL_OPNAME_EXISTS)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Filter kosong / tidak menghasilkan item / barang nonaktif",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/stock-opnames/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil detail sesi Stock Opname beserta seluruh item (system_qty, physical_qty, difference_qty), snapshot filter PARSIAL, dan ringkasan selisih.\nPermission: persediaan.stock_opname.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Persediaan"
+                ],
+                "summary": "Detail sesi stock opname",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID stock opname (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.DetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/stock-opnames/{id}/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membatalkan sesi Stock Opname berstatus DRAFT/COUNTING, melepas kunci item FULL, tanpa mengubah stok maupun batch.\nPermission: persediaan.stock_opname.cancel. Role default: manajer; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Persediaan"
+                ],
+                "summary": "Batalkan sesi stock opname",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID stock opname (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Alasan pembatalan",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.CancelRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.DetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Sesi sudah final",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/stock-opnames/{id}/items": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengisi/mengubah physical_qty item (difference_qty dihitung otomatis = physical_qty - system_qty) dan menambah item manual khusus sesi PARSIAL. Status DRAFT berubah menjadi COUNTING saat hasil hitung pertama disimpan.\nPermission: persediaan.stock_opname.write. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Persediaan"
+                ],
+                "summary": "Input hasil hitung fisik stock opname",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID stock opname (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Hasil hitung fisik dan/atau tambahan item PARSIAL",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.PatchItemsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.DetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Barang sudah ada pada sesi opname",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Sesi sudah final atau barang nonaktif",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/stock-opnames/{id}/reconcile": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menyelesaikan sesi: menghitung Selisih = Stok Fisik - Stok Sistem, mencatat mutasi STOCK_OPNAME ke stock_movements, menyesuaikan batch FIFO, memperbarui items.current_stock = physical_qty, melepas kunci item, dan menandai sesi COMPLETED. Tidak membuat jurnal keuangan/hutang/piutang.\nPermission: persediaan.stock_opname.reconcile. Role default: manajer; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Persediaan"
+                ],
+                "summary": "Rekonsiliasi stock opname",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID stock opname (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Catatan rekonsiliasi (opsional)",
+                        "name": "request",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.ReconcileRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/stockopname.ReconcileResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "OPNAME_INCOMPLETE, OPNAME_FINALIZED, atau INSUFFICIENT_BATCH_QTY",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/transactions/goods-in": {
             "get": {
                 "security": [
@@ -6493,6 +7757,10 @@
                     "maxLength": 150,
                     "example": "Toko Sumber Rejeki"
                 },
+                "nik": {
+                    "type": "string",
+                    "example": "3201010101010001"
+                },
                 "notes": {
                     "type": "string",
                     "maxLength": 2000,
@@ -6552,6 +7820,10 @@
                     "type": "string",
                     "example": "Toko Sumber Rejeki"
                 },
+                "nik": {
+                    "type": "string",
+                    "example": "3201010101010001"
+                },
                 "notes": {
                     "type": "string",
                     "example": "Pelanggan langganan"
@@ -6575,6 +7847,62 @@
                 "success": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "customer.ImportResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/customer.ImportSummaryData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "customer.ImportRowErrorData": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "nama wajib diisi"
+                },
+                "row": {
+                    "type": "integer",
+                    "example": 3
+                }
+            }
+        },
+        "customer.ImportSummaryData": {
+            "type": "object",
+            "properties": {
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/customer.ImportRowErrorData"
+                    }
+                },
+                "failed_rows": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "preview": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "saved": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "success_rows": {
+                    "type": "integer",
+                    "example": 8
+                },
+                "total_rows": {
+                    "type": "integer",
+                    "example": 10
                 }
             }
         },
@@ -6663,6 +7991,10 @@
                     "type": "string",
                     "maxLength": 150,
                     "example": "Toko Sumber Rejeki"
+                },
+                "nik": {
+                    "type": "string",
+                    "example": "3201010101010001"
                 },
                 "notes": {
                     "type": "string",
@@ -6901,11 +8233,39 @@
                 }
             }
         },
+        "finance.CreatePayableAllocationRequest": {
+            "type": "object",
+            "required": [
+                "alokasi",
+                "supplier_id"
+            ],
+            "properties": {
+                "alokasi": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/finance.PayableAllocationRequest"
+                    }
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "Alokasi saldo lebih"
+                },
+                "supplier_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-09T10:30:00Z"
+                }
+            }
+        },
         "finance.CreatePayablePaymentRequest": {
             "type": "object",
             "required": [
                 "alokasi",
-                "sumber_uang_id",
                 "supplier_id",
                 "tanggal",
                 "total_nominal"
@@ -6922,6 +8282,14 @@
                     "type": "string",
                     "maxLength": 2000,
                     "example": "Pembayaran termin 1"
+                },
+                "metode": {
+                    "type": "string",
+                    "enum": [
+                        "KAS_BANK",
+                        "SALDO_KREDIT"
+                    ],
+                    "example": "KAS_BANK"
                 },
                 "sumber_uang_id": {
                     "type": "string",
@@ -6983,6 +8351,35 @@
                 }
             }
         },
+        "finance.CreateReceivableAllocationRequest": {
+            "type": "object",
+            "required": [
+                "alokasi",
+                "pelanggan_id"
+            ],
+            "properties": {
+                "alokasi": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/finance.ReceivableAllocationRequest"
+                    }
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "Alokasi saldo lebih"
+                },
+                "pelanggan_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440050"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-09T10:30:00Z"
+                }
+            }
+        },
         "finance.CreateReceivablePaymentRequest": {
             "type": "object",
             "required": [
@@ -7023,6 +8420,72 @@
                 "tanggal": {
                     "type": "string",
                     "example": "2026-12-09T10:30:00Z"
+                }
+            }
+        },
+        "finance.CreditSummaryData": {
+            "type": "object",
+            "properties": {
+                "total_saldo_lebih": {
+                    "type": "number",
+                    "example": 500000
+                }
+            }
+        },
+        "finance.CustomerCreditData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-09T10:30:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "nama_pelanggan": {
+                    "type": "string",
+                    "example": "Toko Maju Jaya"
+                },
+                "nominal": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "pelanggan_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440050"
+                },
+                "sale_note_id": {
+                    "type": "string"
+                },
+                "sisa_saldo": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "source_payment_id": {
+                    "type": "string"
+                },
+                "source_type": {
+                    "type": "string",
+                    "example": "OVERPAYMENT"
+                }
+            }
+        },
+        "finance.CustomerCreditListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/finance.CustomerCreditData"
+                    }
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "summary": {
+                    "$ref": "#/definitions/finance.CreditSummaryData"
                 }
             }
         },
@@ -7137,6 +8600,10 @@
                 "keterangan": {
                     "type": "string",
                     "example": "Pembayaran termin 1"
+                },
+                "metode": {
+                    "type": "string",
+                    "example": "KAS_BANK"
                 },
                 "nominal_kelebihan": {
                     "type": "number",
@@ -7374,6 +8841,60 @@
                 }
             }
         },
+        "finance.SupplierCreditData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-09T10:30:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "nama_supplier": {
+                    "type": "string",
+                    "example": "PT Frozen Supplier"
+                },
+                "nominal": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "payable_payment_id": {
+                    "type": "string"
+                },
+                "sisa_saldo": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "source_type": {
+                    "type": "string",
+                    "example": "OVERPAYMENT"
+                },
+                "supplier_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                }
+            }
+        },
+        "finance.SupplierCreditListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/finance.SupplierCreditData"
+                    }
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "summary": {
+                    "$ref": "#/definitions/finance.CreditSummaryData"
+                }
+            }
+        },
         "goodsin.CancelRequest": {
             "type": "object",
             "required": [
@@ -7559,6 +9080,14 @@
                     "type": "string",
                     "example": "PT Frozen Supplier"
                 },
+                "tax_amount": {
+                    "type": "number",
+                    "example": 106722
+                },
+                "tax_rate": {
+                    "type": "number",
+                    "example": 11
+                },
                 "unit": {
                     "type": "string",
                     "example": "pcs"
@@ -7669,11 +9198,15 @@
                 },
                 "total_amount": {
                     "type": "number",
-                    "example": 970200
+                    "example": 1076922
                 },
                 "total_discount_amount": {
                     "type": "number",
                     "example": 29800
+                },
+                "total_tax_amount": {
+                    "type": "number",
+                    "example": 106722
                 },
                 "updated_at": {
                     "type": "string",
@@ -7736,6 +9269,14 @@
                     "type": "number",
                     "example": 970200
                 },
+                "tax_amount": {
+                    "type": "number",
+                    "example": 106722
+                },
+                "tax_rate": {
+                    "type": "number",
+                    "example": 11
+                },
                 "unit": {
                     "type": "string",
                     "example": "pcs"
@@ -7795,11 +9336,15 @@
                 },
                 "total_amount": {
                     "type": "number",
-                    "example": 970200
+                    "example": 1076922
                 },
                 "total_discount_amount": {
                     "type": "number",
                     "example": 29800
+                },
+                "total_tax_amount": {
+                    "type": "number",
+                    "example": 106722
                 }
             }
         },
@@ -7972,6 +9517,14 @@
                     "type": "number",
                     "example": 12
                 },
+                "tax_status": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "NON_PAJAK"
+                    ],
+                    "example": "NON_PAJAK"
+                },
                 "unit": {
                     "type": "string",
                     "maxLength": 30,
@@ -8000,6 +9553,62 @@
                 "success": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "item.ImportResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/item.ImportSummaryData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "item.ImportRowErrorData": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "kode_barang wajib diisi"
+                },
+                "row": {
+                    "type": "integer",
+                    "example": 3
+                }
+            }
+        },
+        "item.ImportSummaryData": {
+            "type": "object",
+            "properties": {
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/item.ImportRowErrorData"
+                    }
+                },
+                "failed_rows": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "preview": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "saved": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "success_rows": {
+                    "type": "integer",
+                    "example": 8
+                },
+                "total_rows": {
+                    "type": "integer",
+                    "example": 10
                 }
             }
         },
@@ -8049,6 +9658,10 @@
                 "qty_per_carton": {
                     "type": "number",
                     "example": 12
+                },
+                "tax_status": {
+                    "type": "string",
+                    "example": "NON_PAJAK"
                 },
                 "unit": {
                     "type": "string",
@@ -8123,6 +9736,14 @@
                 "qty_per_carton": {
                     "type": "number",
                     "example": 12
+                },
+                "tax_status": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "NON_PAJAK"
+                    ],
+                    "example": "PAJAK"
                 },
                 "unit": {
                     "type": "string",
@@ -8724,6 +10345,34 @@
                 "success": {
                     "type": "boolean",
                     "example": true
+                },
+                "summary": {
+                    "$ref": "#/definitions/report.KartuHutangTotalData"
+                }
+            }
+        },
+        "report.KartuHutangTotalData": {
+            "type": "object",
+            "properties": {
+                "jumlah_supplier": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "total_hutang_sebelumnya": {
+                    "type": "number",
+                    "example": 1000000
+                },
+                "total_pembayaran": {
+                    "type": "number",
+                    "example": 400000
+                },
+                "total_pembelian_hutang": {
+                    "type": "number",
+                    "example": 600000
+                },
+                "total_sisa": {
+                    "type": "number",
+                    "example": 1200000
                 }
             }
         },
@@ -8808,6 +10457,34 @@
                 "success": {
                     "type": "boolean",
                     "example": true
+                },
+                "summary": {
+                    "$ref": "#/definitions/report.KartuPiutangTotalData"
+                }
+            }
+        },
+        "report.KartuPiutangTotalData": {
+            "type": "object",
+            "properties": {
+                "jumlah_pelanggan": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "total_pembayaran": {
+                    "type": "number",
+                    "example": 400000
+                },
+                "total_penjualan_piutang": {
+                    "type": "number",
+                    "example": 600000
+                },
+                "total_piutang_sebelumnya": {
+                    "type": "number",
+                    "example": 1000000
+                },
+                "total_sisa": {
+                    "type": "number",
+                    "example": 1200000
                 }
             }
         },
@@ -9079,6 +10756,114 @@
                 "tanggal": {
                     "type": "string",
                     "example": "2026-12-01T00:00:00Z"
+                }
+            }
+        },
+        "report.PajakBarangKeluarResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/report.PajakBarangKeluarRowData"
+                    }
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "summary": {
+                    "$ref": "#/definitions/report.PajakBarangKeluarSummaryData"
+                }
+            }
+        },
+        "report.PajakBarangKeluarRowData": {
+            "type": "object",
+            "properties": {
+                "barang_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "barcode": {
+                    "type": "string",
+                    "example": "BRG-001"
+                },
+                "dpp": {
+                    "type": "number",
+                    "example": 250000
+                },
+                "harga_jual": {
+                    "type": "number",
+                    "example": 25000
+                },
+                "jumlah": {
+                    "type": "number",
+                    "example": 10
+                },
+                "nama_barang": {
+                    "type": "string",
+                    "example": "Ayam Frozen 1kg"
+                },
+                "nama_pelanggan": {
+                    "type": "string",
+                    "example": "Toko Maju Jaya"
+                },
+                "nilai_ppn": {
+                    "type": "number",
+                    "example": 27500
+                },
+                "nomor_invoice": {
+                    "type": "string",
+                    "example": "INV-20261209-0001"
+                },
+                "nota_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "pelanggan_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440050"
+                },
+                "satuan": {
+                    "type": "string",
+                    "example": "pcs"
+                },
+                "supplier_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440010"
+                },
+                "supplier_name": {
+                    "type": "string",
+                    "example": "PT Frozen Supplier"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-09T10:30:00Z"
+                },
+                "tax_rate": {
+                    "type": "number",
+                    "example": 11
+                },
+                "total_nilai": {
+                    "type": "number",
+                    "example": 277500
+                }
+            }
+        },
+        "report.PajakBarangKeluarSummaryData": {
+            "type": "object",
+            "properties": {
+                "total_dpp": {
+                    "type": "number",
+                    "example": 250000
+                },
+                "total_nilai_transaksi": {
+                    "type": "number",
+                    "example": 277500
+                },
+                "total_ppn": {
+                    "type": "number",
+                    "example": 27500
                 }
             }
         },
@@ -9959,7 +11744,11 @@
                 },
                 "total_nominal": {
                     "type": "number",
-                    "example": 250000
+                    "example": 277500
+                },
+                "total_tax_amount": {
+                    "type": "number",
+                    "example": 27500
                 }
             }
         },
@@ -10013,6 +11802,14 @@
                 "subtotal": {
                     "type": "number",
                     "example": 250000
+                },
+                "tax_amount": {
+                    "type": "number",
+                    "example": 27500
+                },
+                "tax_rate": {
+                    "type": "number",
+                    "example": 11
                 }
             }
         },
@@ -10100,7 +11897,11 @@
                 },
                 "total_nominal": {
                     "type": "number",
-                    "example": 250000
+                    "example": 277500
+                },
+                "total_tax_amount": {
+                    "type": "number",
+                    "example": 27500
                 }
             }
         },
@@ -10339,6 +12140,441 @@
                 "tanggal": {
                     "type": "string",
                     "example": "2026-12-09T10:30:00Z"
+                }
+            }
+        },
+        "stockopname.AddItemRequest": {
+            "type": "object",
+            "required": [
+                "item_id"
+            ],
+            "properties": {
+                "item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440021"
+                }
+            }
+        },
+        "stockopname.CancelRequest": {
+            "type": "object",
+            "required": [
+                "cancel_reason"
+            ],
+            "properties": {
+                "cancel_reason": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "Salah pilih gudang"
+                }
+            }
+        },
+        "stockopname.CountItemRequest": {
+            "type": "object",
+            "required": [
+                "physical_qty",
+                "stock_opname_item_id"
+            ],
+            "properties": {
+                "notes": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "example": "2 pcs rusak"
+                },
+                "physical_qty": {
+                    "type": "number",
+                    "minimum": 0,
+                    "example": 48
+                },
+                "stock_opname_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440201"
+                }
+            }
+        },
+        "stockopname.CreateRequest": {
+            "type": "object",
+            "required": [
+                "opname_date",
+                "opname_type"
+            ],
+            "properties": {
+                "filter": {
+                    "$ref": "#/definitions/stockopname.FilterRequest"
+                },
+                "notes": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "Opname gudang rak A"
+                },
+                "opname_date": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                },
+                "opname_type": {
+                    "type": "string",
+                    "enum": [
+                        "FULL",
+                        "PARSIAL"
+                    ],
+                    "example": "PARSIAL"
+                }
+            }
+        },
+        "stockopname.DetailData": {
+            "type": "object",
+            "properties": {
+                "cancel_reason": {
+                    "type": "string"
+                },
+                "cancelled_at": {
+                    "type": "string"
+                },
+                "completed_at": {
+                    "type": "string",
+                    "example": "2026-12-15T10:00:00Z"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "filter_snapshot": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440300"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/stockopname.OpnameItemData"
+                    }
+                },
+                "notes": {
+                    "type": "string",
+                    "example": "Opname gudang rak A"
+                },
+                "opname_date": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                },
+                "opname_number": {
+                    "type": "string",
+                    "example": "SO-20261215-0001"
+                },
+                "opname_type": {
+                    "type": "string",
+                    "example": "PARSIAL"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "COUNTING"
+                },
+                "summary": {
+                    "$ref": "#/definitions/stockopname.SummaryData"
+                },
+                "total_difference_items": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "total_items": {
+                    "type": "integer",
+                    "example": 120
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:30:00Z"
+                }
+            }
+        },
+        "stockopname.DetailResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/stockopname.DetailData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "stockopname.FilterRequest": {
+            "type": "object",
+            "properties": {
+                "category_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440101"
+                },
+                "item_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "[]"
+                    ]
+                },
+                "location_id": {
+                    "type": "string",
+                    "example": ""
+                },
+                "supplier_id": {
+                    "type": "string",
+                    "example": ""
+                }
+            }
+        },
+        "stockopname.ListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/stockopname.OpnameData"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/httpx.PageMeta"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "stockopname.OpnameData": {
+            "type": "object",
+            "properties": {
+                "cancel_reason": {
+                    "type": "string"
+                },
+                "cancelled_at": {
+                    "type": "string"
+                },
+                "completed_at": {
+                    "type": "string",
+                    "example": "2026-12-15T10:00:00Z"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "filter_snapshot": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440300"
+                },
+                "notes": {
+                    "type": "string",
+                    "example": "Opname gudang rak A"
+                },
+                "opname_date": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                },
+                "opname_number": {
+                    "type": "string",
+                    "example": "SO-20261215-0001"
+                },
+                "opname_type": {
+                    "type": "string",
+                    "example": "PARSIAL"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "COUNTING"
+                },
+                "total_difference_items": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "total_items": {
+                    "type": "integer",
+                    "example": 120
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:30:00Z"
+                }
+            }
+        },
+        "stockopname.OpnameItemData": {
+            "type": "object",
+            "properties": {
+                "barcode": {
+                    "type": "string",
+                    "example": "BRG-001"
+                },
+                "counted_at": {
+                    "type": "string"
+                },
+                "counted_by": {
+                    "type": "string"
+                },
+                "counted_by_name": {
+                    "type": "string"
+                },
+                "difference_qty": {
+                    "type": "number",
+                    "example": -2
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440201"
+                },
+                "item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Ayam Frozen 1kg"
+                },
+                "notes": {
+                    "type": "string",
+                    "example": "2 pcs rusak"
+                },
+                "physical_qty": {
+                    "type": "number",
+                    "example": 48
+                },
+                "system_qty": {
+                    "type": "number",
+                    "example": 50
+                },
+                "unit": {
+                    "type": "string",
+                    "example": "pcs"
+                }
+            }
+        },
+        "stockopname.PatchItemsRequest": {
+            "type": "object",
+            "properties": {
+                "add_items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/stockopname.AddItemRequest"
+                    }
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/stockopname.CountItemRequest"
+                    }
+                }
+            }
+        },
+        "stockopname.ReconcileData": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440300"
+                },
+                "opname_number": {
+                    "type": "string",
+                    "example": "SO-20261215-0001"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "COMPLETED"
+                },
+                "summary": {
+                    "$ref": "#/definitions/stockopname.ReconcileSummary"
+                },
+                "total_difference_items": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "total_items": {
+                    "type": "integer",
+                    "example": 120
+                }
+            }
+        },
+        "stockopname.ReconcileRequest": {
+            "type": "object",
+            "properties": {
+                "notes": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "Hasil opname akhir tahun"
+                }
+            }
+        },
+        "stockopname.ReconcileResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/stockopname.ReconcileData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "stockopname.ReconcileSummary": {
+            "type": "object",
+            "properties": {
+                "total_qty_in": {
+                    "type": "number",
+                    "example": 5
+                },
+                "total_qty_out": {
+                    "type": "number",
+                    "example": 12
+                }
+            }
+        },
+        "stockopname.SummaryData": {
+            "type": "object",
+            "properties": {
+                "diff_negative_items": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "diff_positive_items": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "diff_zero_items": {
+                    "type": "integer",
+                    "example": 113
+                },
+                "total_difference_qty": {
+                    "type": "number",
+                    "example": -7
+                },
+                "total_qty_in": {
+                    "type": "number",
+                    "example": 5
+                },
+                "total_qty_out": {
+                    "type": "number",
+                    "example": 12
                 }
             }
         },
@@ -10725,6 +12961,10 @@
         {
             "description": "Transaksi barang masuk (pembelian: diskon bertingkat, batch FIFO, hutang supplier), barang keluar (nota SEMENTARA/FINAL/DIBATALKAN, reservasi stok, konsumsi FIFO, harga terakhir pelanggan, piutang), serta retur pelanggan/supplier sebagai mutasi barang non-keuangan. Permission transaksi.*; role default mengikuti matriks spec; owner selalu diizinkan.",
             "name": "Transaksi"
+        },
+        {
+            "description": "Stock opname FULL \u0026 PARSIAL: pemuatan item, kunci mutasi stok mode FULL, input hasil hitung fisik, rekonsiliasi selisih (STOCK_OPNAME + penyesuaian batch FIFO + update current_stock), dan pembatalan sesi. Permission persediaan.stock_opname.*; role default mengikuti spec; owner selalu diizinkan.",
+            "name": "Persediaan"
         },
         {
             "description": "Keuangan \u0026 Arus Kas: pembayaran piutang (kas masuk/saldo kredit), pembayaran hutang + pembatalannya, operasional/pendapatan lain-lain, mutasi antar sumber uang, dan buku besar arus kas terpusat. Setiap transaksi otomatis memperbarui saldo sumber uang dan Arus Kas; permission keuangan.*; owner selalu diizinkan.",

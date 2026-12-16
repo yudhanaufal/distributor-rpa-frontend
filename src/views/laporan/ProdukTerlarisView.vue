@@ -86,7 +86,7 @@ const exportColumns: ExcelColumn[] = [
   { key: 'nama_barang', header: 'Barang', width: 30 },
   { key: 'satuan', header: 'Satuan', width: 12 },
   { key: 'total_terjual', header: 'Total Terjual', width: 16, format: '#,##0.00' },
-  { key: 'total_omzet', header: 'Total Omzet', width: 18, format: '#,##0' },
+  { key: 'total_omzet', header: 'Total Omzet', width: 18, format: '#,##0.00' },
 ]
 
 const exportRows = computed(() =>

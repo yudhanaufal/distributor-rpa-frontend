@@ -61,7 +61,7 @@ export interface ReceivablePaymentData {
   tanggal: string
   pelanggan: PartyRef
   metode: string
-  sumber_uang?: CashSourceRef
+  sumber_uang?: CashSourceRef | null
   total_nominal: number
   keterangan?: string
   alokasi: ReceivableAllocationData[]
@@ -88,9 +88,13 @@ export interface PayableAllocationRequest {
   nominal_dibayar: number
 }
 
+export type PayablePaymentMethod = ReceivablePaymentMethod
+
 export interface CreatePayablePaymentRequest {
   supplier_id: string
-  sumber_uang_id: string
+  metode?: PayablePaymentMethod
+  /** Wajib hanya untuk metode KAS_BANK; kosong untuk SALDO_KREDIT. */
+  sumber_uang_id?: string
   tanggal: string
   total_nominal: number
   keterangan?: string
@@ -108,7 +112,8 @@ export interface PayablePaymentData {
   nomor_transaksi: string
   tanggal: string
   supplier: PartyRef
-  sumber_uang: CashSourceRef
+  metode?: string
+  sumber_uang?: CashSourceRef | null
   total_nominal: number
   nominal_kelebihan: number
   keterangan?: string
@@ -122,6 +127,59 @@ export interface PayablePaymentData {
 
 export interface CancelPayablePaymentRequest {
   reason: string
+}
+
+// ---------------------------------------------------------------------------
+// Saldo lebih (deposit) & alokasi saldo
+// ---------------------------------------------------------------------------
+
+export interface CustomerCredit {
+  id: string
+  pelanggan_id: string
+  nama_pelanggan: string
+  source_type: string
+  sale_note_id?: string | null
+  source_payment_id?: string | null
+  nominal: number
+  sisa_saldo: number
+  created_at?: string
+}
+
+export interface CustomerCreditListResponse {
+  success: boolean
+  data: CustomerCredit[]
+  summary?: { total_saldo_lebih: number }
+}
+
+export interface SupplierCredit {
+  id: string
+  supplier_id: string
+  nama_supplier: string
+  source_type: string
+  payable_payment_id?: string | null
+  nominal: number
+  sisa_saldo: number
+  created_at?: string
+}
+
+export interface SupplierCreditListResponse {
+  success: boolean
+  data: SupplierCredit[]
+  summary?: { total_saldo_lebih: number }
+}
+
+export interface CreateReceivableSaldoAllocationRequest {
+  tanggal: string
+  pelanggan_id: string
+  keterangan?: string
+  alokasi: ReceivableAllocationRequest[]
+}
+
+export interface CreatePayableSaldoAllocationRequest {
+  tanggal: string
+  supplier_id: string
+  keterangan?: string
+  alokasi: PayableAllocationRequest[]
 }
 
 // ---------------------------------------------------------------------------

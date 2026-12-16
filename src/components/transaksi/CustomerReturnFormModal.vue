@@ -5,6 +5,7 @@ import AppModal from '@/components/common/AppModal.vue'
 import ProductPicker from '@/components/common/ProductPicker.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import NumberInput from '@/components/common/NumberInput.vue'
 import { ApiError } from '@/api/errors'
 import { listCustomers } from '@/api/endpoints/master'
 import { createCustomerReturn } from '@/api/endpoints/transactions'
@@ -89,7 +90,7 @@ function addItem(item: Item): void {
       barcode: item.barcode,
       unit: item.unit,
     },
-    qty: 1,
+    qty: null,
   })
 }
 
@@ -155,7 +156,7 @@ async function submit(): Promise<void> {
   <AppModal
     :open="open"
     title="Input Retur dari Pelanggan"
-    description="Retur hanya menambah stok; tidak mengubah piutang, omzet, laba rugi, maupun arus kas."
+    description="Retur barang dari pelanggan."
     size="xl"
     :dismissible="!submitting"
     @close="emit('close')"
@@ -163,10 +164,7 @@ async function submit(): Promise<void> {
     <form :id="formId" class="space-y-5" novalidate @submit.prevent="submit">
       <InlineAlert :message="formError" />
 
-      <div class="rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800">
-        Transaksi retur hanya memengaruhi stok barang dan tidak mengubah saldo
-        piutang/hutang maupun arus kas.
-      </div>
+    
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
@@ -268,11 +266,8 @@ async function submit(): Promise<void> {
                   </p>
                 </td>
                 <td class="px-3 py-2.5">
-                  <input
-                    v-model.number="row.qty"
-                    type="number"
-                    min="0"
-                    step="any"
+                  <NumberInput
+                    v-model="row.qty"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :disabled="submitting"
                   />

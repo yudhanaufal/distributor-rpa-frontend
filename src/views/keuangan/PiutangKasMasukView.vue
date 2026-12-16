@@ -1,30 +1,36 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { Banknote, Info, Loader2, RefreshCw, Wallet } from '@lucide/vue'
+import { Banknote, Info, Loader2, Pencil, RefreshCw, Wallet } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import CurrencyInput from '@/components/common/CurrencyInput.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import SaldoAllocationModal from '@/components/keuangan/SaldoAllocationModal.vue'
 import { ApiError } from '@/api/errors'
 import { listCashSources, listCustomers } from '@/api/endpoints/master'
 import {
   createReceivablePayment,
   getActiveReceivables,
+  getCustomerCredits,
 } from '@/api/endpoints/finance'
 import type { CashSource, Customer } from '@/api/types/master'
 import type {
   ActiveReceivablesData,
+  CustomerCredit,
+  PayablePaymentData,
   ReceivableBill,
   ReceivablePaymentData,
   ReceivablePaymentMethod,
 } from '@/api/types/finance'
 import { useFormErrors } from '@/composables/useFormErrors'
 import { usePermission } from '@/composables/usePermission'
+import { useFinanceStore } from '@/stores/finance'
 import { useToastStore } from '@/stores/toast'
 import { localDateTimeToIso, nowLocalDateTimeInput } from '@/utils/date'
-import { formatDateTime, formatRupiah } from '@/utils/format'
+import { formatDate, formatDateTime, formatRupiah } from '@/utils/format'
 
 const toast = useToastStore()
+const financeStore = useFinanceStore()
 const { can } = usePermission()
 const { errors, reset: resetErrors, set: setError, hasErrors } = useFormErrors()
 
@@ -48,7 +54,16 @@ const submitting = ref(false)
 const formError = ref<string | null>(null)
 const result = ref<ReceivablePaymentData | null>(null)
 
+const credits = ref<CustomerCredit[]>([])
+const creditSummary = ref(0)
+const creditsLoading = ref(false)
+const creditsError = ref<string | null>(null)
+const allocationModalOpen = ref(false)
+const allocationParty = ref({ id: '', name: '' })
+const allocationEditing = ref<ReceivablePaymentData | null>(null)
+
 let activeRequest = 0
+let creditRequest = 0
 
 const customersOptions = computed(() => customers.value)
 const bills = computed<ReceivableBill[]>(() => activeData.value?.tagihan ?? [])
@@ -72,6 +87,7 @@ onMounted(async () => {
     customers.value = customerResponse.data
     cashSources.value = sourceResponse.data
     cashSourceId.value = sourceResponse.data[0]?.id ?? ''
+    await loadCredits()
   } catch {
     customers.value = []
     cashSources.value = []
@@ -83,7 +99,67 @@ watch(customerId, () => {
   allocations.value = {}
   activeData.value = null
   if (customerId.value) void loadBills()
+  void loadCredits()
 })
+
+async function loadCredits(): Promise<void> {
+  const requested = customerId.value
+  const requestId = ++creditRequest
+  creditsLoading.value = true
+  creditsError.value = null
+  try {
+    const response = await getCustomerCredits(requested || undefined)
+    if (requestId !== creditRequest) return
+    credits.value = response.data ?? []
+    creditSummary.value = Number(
+      response.summary?.total_saldo_lebih ??
+        credits.value.reduce((sum, credit) => sum + Number(credit.sisa_saldo ?? 0), 0),
+    )
+  } catch (caught) {
+    if (requestId !== creditRequest) return
+    credits.value = []
+    creditSummary.value = 0
+    creditsError.value =
+      caught instanceof ApiError ? caught.message : 'Gagal memuat saldo lebih pelanggan.'
+  } finally {
+    if (requestId === creditRequest) creditsLoading.value = false
+  }
+}
+
+function sourceTypeLabel(sourceType: string): string {
+  if (sourceType === 'OVERPAYMENT') return 'Kelebihan Bayar'
+  if (sourceType.includes('CANCEL') || sourceType.includes('BATAL')) return 'Pembatalan Nota'
+  return sourceType || '—'
+}
+
+function openAllocate(credit: CustomerCredit): void {
+  allocationParty.value = {
+    id: credit.pelanggan_id,
+    name: credit.nama_pelanggan,
+  }
+  allocationEditing.value = null
+  allocationModalOpen.value = true
+}
+
+function openEditAllocation(payment: ReceivablePaymentData): void {
+  allocationParty.value = {
+    id: payment.pelanggan.id,
+    name: payment.pelanggan.nama,
+  }
+  allocationEditing.value = payment
+  allocationModalOpen.value = true
+}
+
+async function handleAllocationSaved(
+  payment: ReceivablePaymentData | PayablePaymentData,
+): Promise<void> {
+  const saved = payment as ReceivablePaymentData
+  financeStore.upsertReceivableAllocation(saved)
+  allocationModalOpen.value = false
+  allocationEditing.value = null
+  await loadCredits()
+  if (customerId.value === saved.pelanggan.id) await loadBills()
+}
 
 watch(saldoKredit, (value) => {
   if (value <= 0 && method.value === 'SALDO_KREDIT') method.value = 'KAS_BANK'
@@ -131,7 +207,8 @@ function setFull(bill: ReceivableBill): void {
 function allocationError(bill: ReceivableBill): string | null {
   const value = Number(allocations.value[bill.id] ?? 0)
   if (!Number.isFinite(value) || value < 0) return 'Nominal tidak valid.'
-  if (value > Number(bill.sisa_piutang)) {
+  // Metode KAS_BANK boleh melebihi sisa piutang; kelebihannya menjadi saldo lebih pelanggan.
+  if (method.value === 'SALDO_KREDIT' && value > Number(bill.sisa_piutang)) {
     return `Maksimal ${formatRupiah(bill.sisa_piutang)}.`
   }
   return null
@@ -206,6 +283,7 @@ async function submit(): Promise<void> {
       `${payment.nomor_transaksi} sebesar ${formatRupiah(payment.total_nominal)}.`,
     )
     await loadBills()
+    await loadCredits()
     await refreshCashSources()
   } catch (caught) {
     formError.value =
@@ -273,6 +351,83 @@ async function submit(): Promise<void> {
     </section>
 
     <section class="card overflow-hidden">
+      <div class="card-header flex-wrap gap-2">
+        <div>
+          <h3 class="card-title">Saldo Lebih Pelanggan</h3>
+          <p class="mt-0.5 text-xs text-slate-400">
+            Deposit dari kelebihan bayar (KAS_BANK) atau pembatalan nota; dapat dialokasikan ke tagihan.
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-right">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-700">Total Saldo Lebih</p>
+            <p class="text-sm font-bold tabular-nums text-amber-900">{{ formatRupiah(creditSummary) }}</p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="creditsLoading"
+            title="Muat ulang saldo lebih"
+            @click="loadCredits"
+          >
+            <RefreshCw class="h-4 w-4" :class="creditsLoading ? 'animate-spin' : ''" />
+          </button>
+        </div>
+      </div>
+
+      <div v-if="creditsError" class="p-4">
+        <InlineAlert :message="creditsError" />
+      </div>
+      <div v-else-if="creditsLoading" class="space-y-2 p-4">
+        <div v-for="n in 2" :key="n" class="h-9 animate-pulse rounded bg-slate-100" />
+      </div>
+      <div v-else-if="!credits.length" class="p-4">
+        <EmptyState
+          title="Belum ada saldo lebih"
+          description="Kelebihan pembayaran KAS_BANK atau pembatalan nota akan tampil di sini."
+        />
+      </div>
+      <div v-else class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pelanggan</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sumber</th>
+              <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nominal</th>
+              <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sisa Saldo</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Dibuat</th>
+              <th v-if="canPay" class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            <tr v-for="credit in credits" :key="credit.id">
+              <td class="px-4 py-3 font-medium text-slate-800">{{ credit.nama_pelanggan }}</td>
+              <td class="px-4 py-3">
+                <span class="badge bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
+                  {{ sourceTypeLabel(credit.source_type) }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ formatRupiah(credit.nominal) }}</td>
+              <td class="px-4 py-3 text-right font-semibold tabular-nums text-amber-800">{{ formatRupiah(credit.sisa_saldo) }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ formatDate(credit.created_at) }}</td>
+              <td v-if="canPay" class="px-4 py-3 text-right">
+                <button
+                  type="button"
+                  class="btn btn-secondary px-2.5 py-1.5 text-xs"
+                  :disabled="Number(credit.sisa_saldo) <= 0"
+                  @click="openAllocate(credit)"
+                >
+                  <Wallet class="h-3.5 w-3.5" />
+                  Alokasikan
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card overflow-hidden">
       <div class="card-header">
         <h3 class="card-title">Tagihan Aktif</h3>
         <span v-if="activeData" class="text-xs text-slate-400">
@@ -332,7 +487,6 @@ async function submit(): Promise<void> {
                   <CurrencyInput
                     v-model="allocations[bill.id]"
                     :disabled="submitting"
-                    placeholder="0"
                   />
                   <button
                     type="button"
@@ -399,6 +553,10 @@ async function submit(): Promise<void> {
 
         <div class="space-y-4">
           <div v-if="method === 'KAS_BANK'">
+            <p class="mb-2 text-xs text-slate-500">
+              Nominal alokasi boleh melebihi sisa piutang; kelebihannya otomatis dicatat
+              sebagai saldo lebih pelanggan.
+            </p>
             <label for="receivable-source" class="label">
               Sumber Uang <span class="text-rose-500">*</span>
             </label>
@@ -446,6 +604,51 @@ async function submit(): Promise<void> {
       </div>
     </section>
 
+    <section v-if="financeStore.receivableAllocations.length" class="card overflow-hidden">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Alokasi Saldo Lebih (Sesi Ini)</h3>
+          <p class="mt-0.5 text-xs text-slate-400">
+            Alokasi yang dibuat pada sesi ini dapat diubah kembali (endpoint ubah alokasi saldo).
+          </p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nomor</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Tanggal</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pelanggan</th>
+              <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total</th>
+              <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Keterangan</th>
+              <th class="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            <tr v-for="payment in financeStore.receivableAllocations" :key="payment.id">
+              <td class="px-4 py-3 font-mono text-xs font-semibold text-slate-800">{{ payment.nomor_transaksi }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ formatDateTime(payment.tanggal) }}</td>
+              <td class="px-4 py-3 text-slate-700">{{ payment.pelanggan?.nama }}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-slate-800">{{ formatRupiah(payment.total_nominal) }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ payment.keterangan || '—' }}</td>
+              <td class="px-4 py-3 text-right">
+                <button
+                  v-can="'keuangan.piutang.create'"
+                  type="button"
+                  class="btn btn-secondary px-2.5 py-1.5 text-xs"
+                  @click="openEditAllocation(payment)"
+                >
+                  <Pencil class="h-3.5 w-3.5" />
+                  Ubah
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section v-if="result" class="card border-emerald-200 bg-emerald-50/60 p-5">
       <div class="flex items-start gap-3">
         <Info class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -467,5 +670,15 @@ async function submit(): Promise<void> {
         </div>
       </div>
     </section>
+
+    <SaldoAllocationModal
+      :open="allocationModalOpen"
+      kind="piutang"
+      :party-id="allocationParty.id"
+      :party-name="allocationParty.name"
+      :editing="allocationEditing"
+      @close="allocationModalOpen = false"
+      @saved="handleAllocationSaved"
+    />
   </div>
 </template>

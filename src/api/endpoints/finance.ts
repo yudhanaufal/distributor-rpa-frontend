@@ -8,12 +8,16 @@ import type {
   CashTransferData,
   CreateCashTransferRequest,
   CreatePayablePaymentRequest,
+  CreatePayableSaldoAllocationRequest,
   CreatePosTransactionRequest,
   CreateReceivablePaymentRequest,
+  CreateReceivableSaldoAllocationRequest,
+  CustomerCreditListResponse,
   PayableBill,
   PayablePaymentData,
   PosTransactionData,
   ReceivablePaymentData,
+  SupplierCreditListResponse,
 } from '../types/finance'
 
 // ---------------------------------------------------------------------------
@@ -34,6 +38,27 @@ export async function createReceivablePayment(
 ): Promise<ReceivablePaymentData> {
   const { data } = await client.post<ApiEnvelope<ReceivablePaymentData>>(
     '/keuangan/piutang/bayar',
+    payload,
+  )
+  return data.data
+}
+
+export async function createReceivableSaldoAllocation(
+  payload: CreateReceivableSaldoAllocationRequest,
+): Promise<ReceivablePaymentData> {
+  const { data } = await client.post<ApiEnvelope<ReceivablePaymentData>>(
+    '/keuangan/piutang/alokasi-saldo',
+    payload,
+  )
+  return data.data
+}
+
+export async function updateReceivableSaldoAllocation(
+  id: string,
+  payload: CreateReceivableSaldoAllocationRequest,
+): Promise<ReceivablePaymentData> {
+  const { data } = await client.put<ApiEnvelope<ReceivablePaymentData>>(
+    `/keuangan/piutang/alokasi-saldo/${id}`,
     payload,
   )
   return data.data
@@ -69,6 +94,51 @@ export async function cancelPayablePayment(
     payload,
   )
   return data.data
+}
+
+export async function createPayableSaldoAllocation(
+  payload: CreatePayableSaldoAllocationRequest,
+): Promise<PayablePaymentData> {
+  const { data } = await client.post<ApiEnvelope<PayablePaymentData>>(
+    '/keuangan/hutang/alokasi-saldo',
+    payload,
+  )
+  return data.data
+}
+
+export async function updatePayableSaldoAllocation(
+  id: string,
+  payload: CreatePayableSaldoAllocationRequest,
+): Promise<PayablePaymentData> {
+  const { data } = await client.put<ApiEnvelope<PayablePaymentData>>(
+    `/keuangan/hutang/alokasi-saldo/${id}`,
+    payload,
+  )
+  return data.data
+}
+
+// ---------------------------------------------------------------------------
+// Saldo lebih / deposit
+// ---------------------------------------------------------------------------
+
+export async function getCustomerCredits(
+  pelangganId?: string,
+): Promise<CustomerCreditListResponse> {
+  const { data } = await client.get<CustomerCreditListResponse>(
+    '/keuangan/saldo-lebih/piutang',
+    { params: pelangganId ? { pelanggan_id: pelangganId } : undefined },
+  )
+  return data
+}
+
+export async function getSupplierCredits(
+  supplierId?: string,
+): Promise<SupplierCreditListResponse> {
+  const { data } = await client.get<SupplierCreditListResponse>(
+    '/keuangan/saldo-lebih/hutang',
+    { params: supplierId ? { supplier_id: supplierId } : undefined },
+  )
+  return data
 }
 
 // ---------------------------------------------------------------------------

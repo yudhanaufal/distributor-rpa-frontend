@@ -138,6 +138,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/transaksi/ReturSupplierView.vue'),
         meta: { title: 'Retur ke Supplier', permission: 'transaksi.retur_supplier.view' },
       },
+      {
+        path: 'persediaan/stock-opname',
+        name: 'persediaan-stock-opname',
+        component: () => import('@/views/persediaan/StockOpnameView.vue'),
+        meta: { title: 'Stock Opname', permission: 'persediaan.stock_opname.read' },
+      },
+      {
+        path: 'persediaan/stock-opname/:id',
+        name: 'persediaan-stock-opname-detail',
+        component: () => import('@/views/persediaan/StockOpnameDetailView.vue'),
+        meta: { title: 'Detail Stock Opname', permission: 'persediaan.stock_opname.read' },
+      },
 
       // ------------------------------------------------------------------
       // Keuangan
@@ -211,6 +223,15 @@ const routes: RouteRecordRaw[] = [
         name: 'laporan-barang-keluar',
         component: () => import('@/views/laporan/LaporanBarangKeluarView.vue'),
         meta: { title: 'Laporan Barang Keluar', permission: 'laporan.barang_keluar.view' },
+      },
+      {
+        path: 'laporan/pajak-barang-keluar',
+        name: 'laporan-pajak-barang-keluar',
+        component: () => import('@/views/laporan/LaporanPajakBarangKeluarView.vue'),
+        meta: {
+          title: 'Laporan Pajak Barang Keluar',
+          permission: 'laporan.pajak_barang_keluar.read',
+        },
       },
       {
         path: 'laporan/kartu-hutang',

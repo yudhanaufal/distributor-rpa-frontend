@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Pencil, Plus, RefreshCw } from '@lucide/vue'
+import { Download, Loader2, Pencil, Plus, RefreshCw, Upload } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchField from '@/components/common/SearchField.vue'
 import DataTable from '@/components/common/DataTable.vue'
@@ -8,10 +8,15 @@ import PaginationBar from '@/components/common/PaginationBar.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import type { DataTableColumn } from '@/components/common/table'
 import ItemFormModal from '@/components/master/ItemFormModal.vue'
-import { listItems } from '@/api/endpoints/master'
+import ImportExcelModal from '@/components/common/ImportExcelModal.vue'
+import { downloadItemsImportTemplate, listItems } from '@/api/endpoints/master'
 import type { Item } from '@/api/types/master'
 import { usePaginatedList } from '@/composables/usePaginatedList'
+import { useToastStore } from '@/stores/toast'
+import { saveDownloadedFile } from '@/utils/download'
 import { formatNumber, formatRupiah } from '@/utils/format'
+
+const toast = useToastStore()
 
 const activeFilter = ref<'' | 'true' | 'false'>('')
 
@@ -59,6 +64,27 @@ function handleSaved(): void {
   else resetAndLoad()
 }
 
+const importOpen = ref(false)
+const downloadingTemplate = ref(false)
+
+async function downloadTemplate(): Promise<void> {
+  if (downloadingTemplate.value) return
+  downloadingTemplate.value = true
+  try {
+    const file = await downloadItemsImportTemplate()
+    saveDownloadedFile(file)
+    toast.success('Template diunduh', file.filename)
+  } catch {
+    // Notifikasi error sudah ditampilkan interceptor API.
+  } finally {
+    downloadingTemplate.value = false
+  }
+}
+
+function handleImported(): void {
+  resetAndLoad()
+}
+
 const columns: DataTableColumn[] = [
   { key: 'item', label: 'Barang', width: '18rem' },
   { key: 'unit', label: 'Satuan' },
@@ -80,6 +106,26 @@ const columns: DataTableColumn[] = [
       description="Kelola master produk, barcode, satuan, qty per karton, HPP, dan harga jual HJ1–HJ4."
     >
       <template #actions>
+        <button
+          v-can="'master.barang.read'"
+          type="button"
+          class="btn btn-secondary"
+          :disabled="downloadingTemplate"
+          @click="downloadTemplate"
+        >
+          <Loader2 v-if="downloadingTemplate" class="h-4 w-4 animate-spin" />
+          <Download v-else class="h-4 w-4" />
+          Template
+        </button>
+        <button
+          v-can="'master.barang.write'"
+          type="button"
+          class="btn btn-secondary"
+          @click="importOpen = true"
+        >
+          <Upload class="h-4 w-4" />
+          Import Excel
+        </button>
         <button
           v-can="'master.barang.write'"
           type="button"
@@ -190,6 +236,13 @@ const columns: DataTableColumn[] = [
       :item="editing"
       @close="formOpen = false"
       @saved="handleSaved"
+    />
+
+    <ImportExcelModal
+      :open="importOpen"
+      kind="items"
+      @close="importOpen = false"
+      @saved="handleImported"
     />
   </div>
 </template>

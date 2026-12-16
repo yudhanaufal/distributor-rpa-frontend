@@ -6,17 +6,23 @@ import ExportExcelButton from '@/components/common/ExportExcelButton.vue'
 import ReportTable, { type ReportColumn } from '@/components/reports/ReportTable.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import { ApiError } from '@/api/errors'
+import { listSuppliers } from '@/api/endpoints/master'
 import { getKartuHutang, getKartuHutangDetail } from '@/api/endpoints/reports'
+import type { Supplier } from '@/api/types/master'
 import type {
   KartuHutangDetailRow,
   KartuHutangSummary,
+  KartuHutangTotal,
 } from '@/api/types/reports'
 import { excelFileName, type ExcelColumn } from '@/utils/excel'
 import { todayDateString } from '@/utils/date'
-import { formatDate, formatRupiah } from '@/utils/format'
+import { formatDate, formatNumber, formatRupiah } from '@/utils/format'
 
 const sampaiTanggal = ref(todayDateString())
+const supplierId = ref('')
+const suppliers = ref<Supplier[]>([])
 const summaryRows = ref<KartuHutangSummary[]>([])
+const summary = ref<KartuHutangTotal | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const filterError = ref<string | null>(null)
@@ -26,7 +32,15 @@ const detailRows = ref<KartuHutangDetailRow[]>([])
 const detailLoading = ref(false)
 const detailError = ref<string | null>(null)
 
-onMounted(loadSummary)
+onMounted(async () => {
+  try {
+    const response = await listSuppliers({ page: 1, limit: 100 })
+    suppliers.value = response.data
+  } catch {
+    suppliers.value = []
+  }
+  await loadSummary()
+})
 
 async function loadSummary(): Promise<void> {
   filterError.value = null
@@ -40,10 +54,12 @@ async function loadSummary(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    const response = await getKartuHutang(sampaiTanggal.value)
+    const response = await getKartuHutang(sampaiTanggal.value, supplierId.value || undefined)
     summaryRows.value = response.data ?? []
+    summary.value = response.summary ?? null
   } catch (caught) {
     summaryRows.value = []
+    summary.value = null
     error.value = caught instanceof ApiError ? caught.message : 'Gagal memuat kartu hutang.'
   } finally {
     loading.value = false
@@ -92,7 +108,7 @@ const exportColumns = computed<ExcelColumn[]>(() =>
     key: column.key,
     header: column.label,
     width: column.key === 'nama_supplier' || column.key === 'keterangan' ? 28 : 18,
-    format: column.align === 'right' ? '#,##0' : undefined,
+    format: column.align === 'right' ? '#,##0.00' : undefined,
   })),
 )
 
@@ -146,6 +162,15 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
           <label for="kh-date" class="label">Sampai Tanggal</label>
           <input id="kh-date" v-model="sampaiTanggal" type="date" class="input" />
         </div>
+        <div class="w-full sm:w-64">
+          <label for="kh-supplier" class="label">Supplier (opsional)</label>
+          <select id="kh-supplier" v-model="supplierId" class="input">
+            <option value="">Semua supplier</option>
+            <option v-for="supplier in suppliers" :key="supplier.id" :value="supplier.id">
+              {{ supplier.name }}
+            </option>
+          </select>
+        </div>
         <button type="button" class="btn btn-primary" :disabled="loading" @click="loadSummary">
           <RefreshCw class="h-4 w-4" :class="loading ? 'animate-spin' : ''" />
           Tampilkan
@@ -156,6 +181,44 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
       </div>
       <InlineAlert v-if="filterError" class="mt-3" :message="filterError" />
     </div>
+
+    <section v-if="summary" class="card p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        Total Hitungan Hutang
+      </p>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Jumlah Supplier</p>
+          <p class="mt-0.5 text-base font-semibold tabular-nums text-slate-800">
+            {{ formatNumber(summary.jumlah_supplier ?? 0) }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Hutang Sebelumnya</p>
+          <p class="mt-0.5 text-base font-semibold tabular-nums text-slate-800">
+            {{ formatRupiah(summary.total_hutang_sebelumnya ?? 0) }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pembelian Hutang</p>
+          <p class="mt-0.5 text-base font-semibold tabular-nums text-slate-800">
+            {{ formatRupiah(summary.total_pembelian_hutang ?? 0) }}
+          </p>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Pembayaran</p>
+          <p class="mt-0.5 text-base font-semibold tabular-nums text-slate-800">
+            {{ formatRupiah(summary.total_pembayaran ?? 0) }}
+          </p>
+        </div>
+        <div class="rounded-lg border px-3 py-2.5" :class="Number(summary.total_sisa ?? 0) < 0 ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'">
+          <p class="text-[11px] font-semibold uppercase tracking-wide" :class="Number(summary.total_sisa ?? 0) < 0 ? 'text-emerald-700' : 'text-amber-700'">Total Sisa</p>
+          <p class="mt-0.5 text-base font-bold tabular-nums" :class="Number(summary.total_sisa ?? 0) < 0 ? 'text-emerald-900' : 'text-amber-900'">
+            {{ formatRupiah(summary.total_sisa ?? 0) }}
+          </p>
+        </div>
+      </div>
+    </section>
 
     <div class="card overflow-hidden">
       <InlineAlert v-if="error" class="m-4" :message="error" />

@@ -116,6 +116,12 @@ async function confirmCancel(reason: string): Promise<void> {
   }
 }
 
+const summaryTax = computed(
+  () =>
+    summary.value?.total_tax_amount ??
+    items.value.reduce((sum, item) => sum + Number(item.total_tax_amount ?? 0), 0),
+)
+
 const summaryCards = computed(() => [
   {
     label: 'Subtotal Kotor',
@@ -126,6 +132,11 @@ const summaryCards = computed(() => [
     label: 'Total Diskon',
     value: formatRupiah(summary.value?.total_discount_amount ?? 0),
     tone: 'text-rose-600',
+  },
+  {
+    label: 'Total PPN',
+    value: formatRupiah(summaryTax.value),
+    tone: 'text-slate-800',
   },
   {
     label: 'Total Nota',
@@ -142,6 +153,7 @@ const columns: DataTableColumn[] = [
   { key: 'status', label: 'Status' },
   { key: 'gross', label: 'Kotor', align: 'right' },
   { key: 'discount', label: 'Diskon', align: 'right' },
+  { key: 'tax', label: 'PPN', align: 'right' },
   { key: 'total', label: 'Total', align: 'right' },
   { key: 'actions', label: 'Aksi', align: 'right', width: '8.5rem' },
 ]
@@ -165,7 +177,7 @@ const columns: DataTableColumn[] = [
       </template>
     </PageHeader>
 
-    <div class="grid gap-3 sm:grid-cols-3">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="card in summaryCards" :key="card.label" class="card px-4 py-3">
         <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
           {{ card.label }}
@@ -263,6 +275,9 @@ const columns: DataTableColumn[] = [
           </td>
           <td class="px-4 py-3 text-right tabular-nums text-rose-600">
             {{ formatRupiah(item.total_discount_amount) }}
+          </td>
+          <td class="px-4 py-3 text-right tabular-nums text-slate-600">
+            {{ formatRupiah(item.total_tax_amount ?? 0) }}
           </td>
           <td class="px-4 py-3 text-right font-semibold tabular-nums text-slate-800">
             {{ formatRupiah(item.total_amount) }}

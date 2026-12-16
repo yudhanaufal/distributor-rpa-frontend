@@ -68,6 +68,11 @@ export const navigationGroups: NavGroup[] = [
         to: '/transaksi/retur-supplier',
         permission: 'transaksi.retur_supplier.view',
       },
+      {
+        label: 'Stock Opname',
+        to: '/persediaan/stock-opname',
+        permission: 'persediaan.stock_opname.read',
+      },
     ],
   },
   {
@@ -112,6 +117,11 @@ export const navigationGroups: NavGroup[] = [
         label: 'Laporan Barang Keluar',
         to: '/laporan/barang-keluar',
         permission: 'laporan.barang_keluar.view',
+      },
+      {
+        label: 'Laporan Pajak Barang Keluar',
+        to: '/laporan/pajak-barang-keluar',
+        permission: 'laporan.pajak_barang_keluar.read',
       },
       {
         label: 'Kartu Hutang',

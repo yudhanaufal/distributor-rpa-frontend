@@ -206,9 +206,9 @@ const exportColumns = computed<ExcelColumn[]>(() => {
       { key: 'nomor_invoice', header: 'Invoice', width: 18 },
       { key: 'pelanggan', header: 'Pelanggan', width: 24 },
       { key: 'pemasar', header: 'Pemasar', width: 20 },
-      { key: 'nominal_nota', header: 'Nominal Nota', width: 16, format: '#,##0' },
-      { key: 'hpp', header: 'HPP', width: 16, format: '#,##0' },
-      { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0' },
+      { key: 'nominal_nota', header: 'Nominal Nota', width: 16, format: '#,##0.00' },
+      { key: 'hpp', header: 'HPP', width: 16, format: '#,##0.00' },
+      { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0.00' },
     ]
   }
   if (tab.value === 'produk') {
@@ -218,10 +218,10 @@ const exportColumns = computed<ExcelColumn[]>(() => {
       { key: 'pelanggan', header: 'Pelanggan', width: 24 },
       { key: 'pemasar', header: 'Pemasar', width: 20 },
       { key: 'jumlah', header: 'Qty', width: 12, format: '#,##0.00' },
-      { key: 'harga_jual', header: 'Harga Jual', width: 14, format: '#,##0' },
-      { key: 'nilai', header: 'Nilai', width: 16, format: '#,##0' },
-      { key: 'hpp', header: 'HPP', width: 16, format: '#,##0' },
-      { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0' },
+      { key: 'harga_jual', header: 'Harga Jual', width: 14, format: '#,##0.00' },
+      { key: 'nilai', header: 'Nilai', width: 16, format: '#,##0.00' },
+      { key: 'hpp', header: 'HPP', width: 16, format: '#,##0.00' },
+      { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0.00' },
     ]
   }
   if (tab.value === 'pemasar') {
@@ -230,24 +230,24 @@ const exportColumns = computed<ExcelColumn[]>(() => {
         { key: 'nomor', header: 'No', width: 8 },
         { key: 'nama_pelanggan', header: 'Pelanggan', width: 26 },
         { key: 'total_pengambilan', header: 'Pengambilan', width: 14, format: '#,##0' },
-        { key: 'omzet', header: 'Omzet', width: 16, format: '#,##0' },
-        { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0' },
+        { key: 'omzet', header: 'Omzet', width: 16, format: '#,##0.00' },
+        { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0.00' },
         { key: 'persentase', header: 'Margin (%)', width: 12, format: '#,##0.00' },
       ]
     }
     return [
       { key: 'nama_pemasar', header: 'Pemasar', width: 26 },
-      { key: 'omzet', header: 'Omzet', width: 16, format: '#,##0' },
-      { key: 'hpp', header: 'HPP', width: 16, format: '#,##0' },
-      { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0' },
+      { key: 'omzet', header: 'Omzet', width: 16, format: '#,##0.00' },
+      { key: 'hpp', header: 'HPP', width: 16, format: '#,##0.00' },
+      { key: 'laba_rugi', header: 'Laba/Rugi', width: 16, format: '#,##0.00' },
       { key: 'persentase', header: 'Margin (%)', width: 12, format: '#,##0.00' },
     ]
   }
   return [
     { key: 'nama_barang', header: 'Barang', width: 28 },
-    { key: 'harga_jual', header: 'Rata-rata Harga Jual', width: 20, format: '#,##0' },
-    { key: 'harga_beli', header: 'Rata-rata HPP', width: 20, format: '#,##0' },
-    { key: 'laba_rugi', header: 'Total Laba', width: 18, format: '#,##0' },
+    { key: 'harga_jual', header: 'Rata-rata Harga Jual', width: 20, format: '#,##0.00' },
+    { key: 'harga_beli', header: 'Rata-rata HPP', width: 20, format: '#,##0.00' },
+    { key: 'laba_rugi', header: 'Total Laba', width: 18, format: '#,##0.00' },
     { key: 'persentase_laba', header: 'Margin (%)', width: 14, format: '#,##0.00' },
   ]
 })
