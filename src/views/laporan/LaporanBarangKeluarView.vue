@@ -4,18 +4,22 @@ import { ArrowLeft, Eye, RefreshCw } from '@lucide/vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ExportExcelButton from '@/components/common/ExportExcelButton.vue'
 import ReportTable, { type ReportColumn } from '@/components/reports/ReportTable.vue'
+import PaginationBar from '@/components/common/PaginationBar.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import AppModal from '@/components/common/AppModal.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import BarangKeluarDetailModal from '@/components/transaksi/BarangKeluarDetailModal.vue'
 import { ApiError } from '@/api/errors'
 import { listCustomers, listMarketers } from '@/api/endpoints/master'
+import { listSales } from '@/api/endpoints/transactions'
 import {
   getBarangKeluarDetail,
   getBarangKeluarDrillDown,
   getBarangKeluarRekapBarang,
   getBarangKeluarSementara,
 } from '@/api/endpoints/reports'
-import type { Customer, Marketer } from '@/api/types/master'
+import type { Customer, Marketer, PageMeta } from '@/api/types/master'
+import type { SaleListItem, SaleStatus } from '@/api/types/transactions'
 import type {
   BarangKeluarDetailResponse,
   BarangKeluarDetailRow,
@@ -27,15 +31,16 @@ import type {
 } from '@/api/types/reports'
 import { excelFileName, type ExcelColumn } from '@/utils/excel'
 import { startOfMonthString, todayDateString } from '@/utils/date'
-import { formatDate, formatNumber, formatRupiah } from '@/utils/format'
+import { formatDate, formatDateTime, formatNumber, formatRupiah } from '@/utils/format'
 
-type TabKey = 'detail' | 'sementara' | 'barang'
+type TabKey = 'detail' | 'sementara' | 'barang' | 'nota'
 
 const tab = ref<TabKey>('detail')
 const startDate = ref(startOfMonthString())
 const endDate = ref(todayDateString())
 const customerId = ref('')
 const marketerId = ref('')
+const notaStatus = ref<'' | SaleStatus>('')
 
 const customers = ref<Customer[]>([])
 const marketers = ref<Marketer[]>([])
@@ -49,6 +54,12 @@ const error = ref<string | null>(null)
 const filterError = ref<string | null>(null)
 
 const selectedSementara = ref<SementaraRow | null>(null)
+
+const notaRows = ref<SaleListItem[]>([])
+const notaMeta = ref<PageMeta>({ page: 1, limit: 20, total: 0, total_pages: 0 })
+const notaPage = ref(1)
+const notaLimit = ref(20)
+const selectedSaleId = ref<string | null>(null)
 
 const selectedBarang = ref<RekapBarangRow | null>(null)
 const drillRows = ref<DrillDownRow[]>([])
@@ -96,6 +107,12 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = null
 
+  if (tab.value === 'nota') {
+    notaPage.value = 1
+    await loadNota()
+    return
+  }
+
   try {
     if (tab.value === 'detail') {
       detailReport.value = await getBarangKeluarDetail({
@@ -122,6 +139,49 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+async function loadNota(): Promise<void> {
+  loading.value = true
+  error.value = null
+  try {
+    const response = await listSales({
+      page: notaPage.value,
+      limit: notaLimit.value,
+      status: notaStatus.value || undefined,
+      tanggal_awal: startDate.value,
+      tanggal_akhir: endDate.value,
+      pelanggan_id: customerId.value || undefined,
+      pemasar_id: marketerId.value || undefined,
+    })
+    notaRows.value = response.data ?? []
+    notaMeta.value = response.meta ?? {
+      page: notaPage.value,
+      limit: notaLimit.value,
+      total: notaRows.value.length,
+      total_pages: 1,
+    }
+  } catch (caught) {
+    notaRows.value = []
+    error.value = caught instanceof ApiError ? caught.message : 'Gagal memuat daftar nota.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function changeNotaPage(nextPage: number): void {
+  const maxPage = Math.max(notaMeta.value.total_pages, 1)
+  const target = Math.min(Math.max(nextPage, 1), maxPage)
+  if (target === notaPage.value) return
+  notaPage.value = target
+  void loadNota()
+}
+
+function changeNotaLimit(nextLimit: number): void {
+  if (nextLimit === notaLimit.value) return
+  notaLimit.value = nextLimit
+  notaPage.value = 1
+  void loadNota()
 }
 
 function drilledRowsReset(): void {
@@ -204,9 +264,21 @@ const drillColumns: ReportColumn[] = [
   { key: 'pemasar', label: 'Pemasar' },
 ]
 
+const notaColumns: ReportColumn[] = [
+  { key: 'nomor_invoice', label: 'Nomor Invoice', width: '11rem' },
+  { key: 'tanggal', label: 'Tanggal', width: '10rem' },
+  { key: 'nama_pelanggan', label: 'Pelanggan' },
+  { key: 'nama_pemasar', label: 'Pemasar' },
+  { key: 'jumlah_item', label: 'Item', align: 'right' },
+  { key: 'total_nominal', label: 'Total', align: 'right' },
+  { key: 'status', label: 'Status' },
+  { key: 'actions', label: 'Aksi', align: 'right', width: '6rem' },
+]
+
 const columns = computed<ReportColumn[]>(() => {
   if (tab.value === 'detail') return detailColumns
   if (tab.value === 'sementara') return sementaraColumns
+  if (tab.value === 'nota') return notaColumns
   return selectedBarang.value ? drillColumns : barangColumns
 })
 
@@ -218,13 +290,13 @@ const exportColumns = computed<ExcelColumn[]>(() =>
       header: column.label,
       width: column.key === 'barang' || column.key === 'nama_barang' ? 28 : 18,
       format:
-        ['harga_jual', 'nilai', 'total', 'rata_rata_harga_jual', 'total_nilai'].includes(
+        ['harga_jual', 'nilai', 'total', 'total_nominal', 'rata_rata_harga_jual', 'total_nilai'].includes(
           column.key,
         )
           ? '#,##0.00'
           : column.key === 'karton'
             ? '#,##0.00'
-            : ['jumlah', 'total_keluar'].includes(column.key)
+            : ['jumlah', 'total_keluar', 'jumlah_item'].includes(column.key)
               ? '#,##0'
               : undefined,
     })),
@@ -252,6 +324,18 @@ const exportRows = computed<Record<string, unknown>[]>(() => {
       pelanggan: row.pelanggan ?? '',
       total: Number(row.total ?? 0),
       status: row.status ?? 'Sementara',
+    }))
+  }
+
+  if (tab.value === 'nota') {
+    return notaRows.value.map((row) => ({
+      nomor_invoice: row.nomor_invoice ?? '',
+      tanggal: formatDateTime(row.tanggal),
+      nama_pelanggan: row.nama_pelanggan ?? '',
+      nama_pemasar: row.nama_pemasar ?? '',
+      jumlah_item: Number(row.jumlah_item ?? 0),
+      total_nominal: Number(row.total_nominal ?? 0),
+      status: row.status ?? '',
     }))
   }
 
@@ -290,12 +374,12 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
   <div class="space-y-5">
     <PageHeader
       title="Laporan Barang Keluar"
-      description="Rekap detail nota FINAL/DIBATALKAN, rekap sementara read-only, dan rekap barang dengan drill-down in-place."
+      description="Rekap detail nota FINAL/DIBATALKAN, rekap sementara read-only, rekap barang dengan drill-down in-place, dan daftar per nota read-only."
     >
       <template #actions>
         <ExportExcelButton
           :file-name="excelFileName('laporan-barang-keluar', exportFileSuffix)"
-          :sheet-name="tab === 'barang' ? 'Rekap Barang' : tab === 'sementara' ? 'Sementara' : 'Rekap Detail'"
+          :sheet-name="tab === 'barang' ? 'Rekap Barang' : tab === 'sementara' ? 'Sementara' : tab === 'nota' ? 'Per Nota' : 'Rekap Detail'"
           :title="selectedBarang ? `Rincian Barang — ${selectedBarang.nama_barang}` : 'Laporan Barang Keluar'"
           :subtitle="`${formatDate(startDate)} s/d ${formatDate(endDate)}`"
           :columns="exportColumns"
@@ -315,7 +399,7 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
           <label for="bk-end" class="label">Tanggal Akhir</label>
           <input id="bk-end" v-model="endDate" type="date" class="input" />
         </div>
-        <div class="lg:col-span-3">
+        <div :class="tab === 'nota' ? 'lg:col-span-2' : 'lg:col-span-3'">
           <label for="bk-customer" class="label">Pelanggan</label>
           <select id="bk-customer" v-model="customerId" class="input">
             <option value="">Semua pelanggan</option>
@@ -324,7 +408,10 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
             </option>
           </select>
         </div>
-        <div v-if="tab === 'detail'" class="lg:col-span-3">
+        <div
+          v-if="tab === 'detail' || tab === 'nota'"
+          :class="tab === 'nota' ? 'lg:col-span-2' : 'lg:col-span-3'"
+        >
           <label for="bk-marketer" class="label">Pemasar</label>
           <select id="bk-marketer" v-model="marketerId" class="input">
             <option value="">Semua pemasar</option>
@@ -333,7 +420,25 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
             </option>
           </select>
         </div>
-        <div class="flex items-end gap-2" :class="tab === 'detail' ? 'lg:col-span-2' : 'lg:col-span-3'">
+        <div v-if="tab === 'nota'" class="lg:col-span-2">
+          <label for="bk-status" class="label">Status</label>
+          <select id="bk-status" v-model="notaStatus" class="input">
+            <option value="">Semua status</option>
+            <option value="SEMENTARA">Sementara</option>
+            <option value="FINAL">Final</option>
+            <option value="DIBATALKAN">Dibatalkan</option>
+          </select>
+        </div>
+        <div
+          class="flex items-end gap-2"
+          :class="
+            tab === 'detail'
+              ? 'lg:col-span-2'
+              : tab === 'nota'
+                ? 'lg:col-span-2'
+                : 'lg:col-span-5'
+          "
+        >
           <button type="button" class="btn btn-primary w-full" :disabled="loading" @click="load">
             <RefreshCw class="h-4 w-4" :class="loading ? 'animate-spin' : ''" />
             Tampilkan
@@ -367,6 +472,14 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
         @click="tab = 'barang'"
       >
         Rekap Barang
+      </button>
+      <button
+        type="button"
+        class="rounded-lg px-4 py-2 text-sm font-medium transition"
+        :class="tab === 'nota' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+        @click="tab = 'nota'"
+      >
+        Per Nota
       </button>
     </div>
 
@@ -402,6 +515,15 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
         <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Nominal</p>
         <p class="mt-1 text-lg font-semibold tabular-nums text-slate-800">
           {{ formatRupiah(sementaraReport?.summary?.total_nominal ?? 0) }}
+        </p>
+      </div>
+    </div>
+
+    <div v-else-if="tab === 'nota'" class="grid gap-3 sm:grid-cols-2">
+      <div class="card px-4 py-3">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Jumlah Nota</p>
+        <p class="mt-1 text-lg font-semibold tabular-nums text-slate-800">
+          {{ formatNumber(notaMeta.total ?? 0) }}
         </p>
       </div>
     </div>
@@ -490,6 +612,73 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
             <template v-else>{{ rowValue(row as unknown as Record<string, unknown>, column.key) ?? '—' }}</template>
           </template>
         </ReportTable>
+      </div>
+
+      <div v-else-if="tab === 'nota'">
+        <ReportTable
+          :columns="notaColumns"
+          :rows="notaRows"
+          :loading="loading"
+          empty-title="Belum ada nota penjualan"
+          empty-description="Ubah rentang tanggal, pelanggan, pemasar, atau status nota."
+          @retry="load"
+        >
+          <template #cell="{ row, column }">
+            <template v-if="column.key === 'nomor_invoice'">
+              <button
+                type="button"
+                class="font-mono text-xs font-semibold text-brand-700 hover:underline"
+                @click="selectedSaleId = row.id"
+              >
+                {{ row.nomor_invoice }}
+              </button>
+            </template>
+            <template v-else-if="column.key === 'tanggal'">
+              {{ formatDateTime(row.tanggal) }}
+            </template>
+            <template v-else-if="column.key === 'nama_pelanggan'">
+              {{ row.nama_pelanggan || '—' }}
+            </template>
+            <template v-else-if="column.key === 'nama_pemasar'">
+              {{ row.nama_pemasar || '—' }}
+            </template>
+            <template v-else-if="column.key === 'jumlah_item'">
+              {{ formatNumber(row.jumlah_item) }}
+            </template>
+            <template v-else-if="column.key === 'total_nominal'">
+              {{ formatRupiah(row.total_nominal) }}
+            </template>
+            <template v-else-if="column.key === 'status'">
+              <span class="badge ring-1 ring-inset" :class="statusClass(row.status)">
+                {{ row.status }}
+              </span>
+            </template>
+            <template v-else-if="column.key === 'actions'">
+              <button
+                type="button"
+                class="btn btn-secondary px-2.5 py-1.5"
+                title="Lihat detail (read-only)"
+                @click="selectedSaleId = row.id"
+              >
+                <Eye class="h-3.5 w-3.5" />
+                <span class="sr-only">Lihat detail {{ row.nomor_invoice }}</span>
+              </button>
+            </template>
+            <template v-else>
+              {{ rowValue(row as unknown as Record<string, unknown>, column.key) ?? '—' }}
+            </template>
+          </template>
+        </ReportTable>
+
+        <PaginationBar
+          :page="notaPage"
+          :limit="notaLimit"
+          :total="notaMeta.total"
+          :total-pages="notaMeta.total_pages"
+          :loading="loading"
+          @update:page="changeNotaPage"
+          @update:limit="changeNotaLimit"
+        />
       </div>
 
       <div v-else>
@@ -624,5 +813,12 @@ function rowValue(row: Record<string, unknown>, key: string): unknown {
         <button type="button" class="btn btn-primary" @click="selectedSementara = null">Tutup</button>
       </template>
     </AppModal>
+
+    <BarangKeluarDetailModal
+      :open="Boolean(selectedSaleId)"
+      :sale-id="selectedSaleId"
+      readonly
+      @close="selectedSaleId = null"
+    />
   </div>
 </template>

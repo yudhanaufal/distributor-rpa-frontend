@@ -9,10 +9,15 @@ import { getSale } from '@/api/endpoints/transactions'
 import type { SaleDetail } from '@/api/types/transactions'
 import { formatDateTime, formatRupiah } from '@/utils/format'
 
-const props = defineProps<{
-  open: boolean
-  saleId: string | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    saleId: string | null
+    /** Mode lihat saja dari halaman Laporan: sembunyikan aksi cetak. */
+    readonly?: boolean
+  }>(),
+  { readonly: false },
+)
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -49,7 +54,11 @@ watch(
   <AppModal
     :open="open"
     title="Detail Nota Penjualan"
-    description="Detail nota untuk operasional. Cetak nota memakai payload print khusus."
+    :description="
+      readonly
+        ? 'Detail nota bersifat read-only. Tampilan hanya untuk dilihat.'
+        : 'Detail nota untuk operasional. Cetak nota memakai payload print khusus.'
+    "
     size="xl"
     @close="emit('close')"
   >
@@ -177,7 +186,7 @@ watch(
 
     <template #footer>
       <RouterLink
-        v-if="sale"
+        v-if="sale && !readonly"
         :to="{ name: 'print-penjualan', params: { id: sale.id } }"
         class="btn btn-secondary"
       >
