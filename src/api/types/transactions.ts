@@ -309,6 +309,11 @@ export interface SalePrintItem {
   satuan?: string
   harga_jual: number
   subtotal: number
+  /**
+   * Bukan field kontrak backend `GET /penjualan/{id}/print`; diisi di klien
+   * dari master barang (`qty_per_carton`) agar nota dapat menampilkan qty karton.
+   */
+  qty_per_carton?: number | null
 }
 
 export interface SalePrintData {

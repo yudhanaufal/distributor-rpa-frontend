@@ -90,8 +90,13 @@
 
 /*
  * Aturan cetak global. Komponen nota (NotaPenjualanPrint / NotaPembelianPrint)
- * nantinya dirender di bawah PrintLayout dan memakai `.print-shell`.
+ * dirender di bawah PrintLayout dan memakai `.print-shell`.
  * Chrome aplikasi (sidebar/header/toast) diberi `.app-no-print`.
+ *
+ * Media cetak: printer dot-matrix 3 ply (Epson LX-310) dengan kertas
+ * continuous form. Halaman TIDAK dipaksa A4; tinggi halaman mengikuti
+ * konten terakhir (auto) agar kertas berhenti/terpotong tepat setelah
+ * bagian terakhir nota.
  */
 @media print {
   .app-no-print {
@@ -100,15 +105,40 @@
 
   html,
   body {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
     background: #fff !important;
   }
 
-  .print-shell {
-    min-height: auto;
+  @page {
+    size: 210mm auto;
+    margin: 0;
   }
 
-  @page {
-    size: A4;
-    margin: 12mm;
+  .print-shell {
+    width: 210mm;
+    min-height: 0 !important;
+    margin: 0;
+    padding: 10mm 12mm;
+    background: #fff;
+  }
+
+  .print-shell > article {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  header,
+  footer,
+  section {
+    break-inside: avoid;
   }
 }

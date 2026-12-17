@@ -42,7 +42,9 @@ AI agent **DILARANG MELANGGAR** aturan-aturan operasional CV RPA FROST berikut s
    * **Auto-Merge Item:** Jika pengguna menambahkan produk yang sudah ada di tabel nota aktif, gabungkan kuantitas (`qty`) ke baris yang sudah ada—jangan membuat baris duplikat.
    * **Validasi Stok Tersedia:** Kuantitas jual tidak boleh melebihi `stok_tersedia` (`stok_fisik - stok_direservasi`).
    * **Harga Manual:** Tidak ada kolom diskon; perubahan harga satuan manual diperbolehkan per nota tanpa mengubah master `HJ1`–`HJ4`.
-   * **Aturan Ketat Cetak Nota (`@media print`):** Format cetak Nota Sementara dan Nota Final identik. **DILARANG KERAS** mencetak **status nota** (`Sementara`/`Final`), **nama pemasar**, maupun **rincian PPN/kategori pajak** pada nota penjualan.
+   * **Qty Karton/Pcs:** Input qty barang keluar mendukung satuan karton dan pcs yang saling terisi otomatis berdasarkan `qty_per_carton`; nilai yang dikirim ke backend (`qty`) **selalu dalam satuan dasar (pcs)**.
+   * **Aturan Ketat Cetak Nota (`@media print`):** Format cetak Nota Sementara dan Nota Final identik. Nota penjualan menampilkan **dua kolom qty (Pcs dan Karton)** serta tanda tangan **Pengecek** di samping Diterima oleh dan Hormat kami. **DILARANG KERAS** mencetak **status nota** (`Sementara`/`Final`), **nama pemasar**, maupun **rincian PPN/kategori pajak** pada nota penjualan.
+   * **Setelan Kertas Cetak Nota (Epson LX-310 / 3 ply continuous form):** Jangan memaksa ukuran kertas `A4`. Gunakan `@page { size: 210mm auto; margin: 0; }` sehingga tinggi halaman mengikuti isi nota dan kertas berhenti/terpotong tepat setelah bagian terakhir (footer nota). Jangan menambah elemen/min-height yang membuat halaman kosong atau terpotong di tengah baris; `.print-shell` memberi padding cetak, dan baris/tanda tangan (`tr`, `header`, `footer`, `section`) memakai `break-inside: avoid`.
 4. **Transaksi Retur (Non-Keuangan):**
    * Retur dari Pelanggan dan Retur ke Supplier hanya memengaruhi mutasi stok. Jangan menampilkan input/dampak pembayaran atau potongan piutang/hutang.
    * Retur ke Supplier tidak memiliki nomor nota otomatis dan tidak memiliki fitur cetak.

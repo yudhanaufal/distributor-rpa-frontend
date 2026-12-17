@@ -1,10 +1,23 @@
 <script setup lang="ts">
-import type { SalePrintData } from '@/api/types/transactions'
+import type { SalePrintData, SalePrintItem } from '@/api/types/transactions'
 import { formatDateTime, formatRupiah } from '@/utils/format'
 
 defineProps<{
   data: SalePrintData
 }>()
+
+const qtyFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 })
+
+function formatQty(value: number): string {
+  return qtyFormatter.format(Number(value))
+}
+
+/** Qty karton = qty pcs ÷ qty_per_carton; null bila konversi tidak tersedia. */
+function cartonQty(item: SalePrintItem): number | null {
+  const size = Number(item.qty_per_carton ?? 0)
+  if (!Number.isFinite(size) || size <= 0) return null
+  return Number(item.qty) / size
+}
 </script>
 
 <template>
@@ -35,7 +48,8 @@ defineProps<{
         <tr class="border-y border-slate-300 bg-slate-100">
           <th class="px-2 py-2 text-left font-semibold">No</th>
           <th class="px-2 py-2 text-left font-semibold">Barang</th>
-          <th class="px-2 py-2 text-right font-semibold">Qty</th>
+          <th class="px-2 py-2 text-right font-semibold">Qty Pcs</th>
+          <th class="px-2 py-2 text-right font-semibold">Qty Karton</th>
           <th class="px-2 py-2 text-left font-semibold">Satuan</th>
           <th class="px-2 py-2 text-right font-semibold">Harga Jual</th>
           <th class="px-2 py-2 text-right font-semibold">Subtotal</th>
@@ -45,7 +59,10 @@ defineProps<{
         <tr v-for="(item, index) in data.items" :key="index" class="border-b border-slate-200">
           <td class="px-2 py-2">{{ index + 1 }}</td>
           <td class="px-2 py-2 font-medium">{{ item.nama_barang }}</td>
-          <td class="px-2 py-2 text-right tabular-nums">{{ item.qty }}</td>
+          <td class="px-2 py-2 text-right tabular-nums">{{ formatQty(item.qty) }}</td>
+          <td class="px-2 py-2 text-right tabular-nums">
+            {{ cartonQty(item) === null ? '—' : formatQty(cartonQty(item)!) }}
+          </td>
           <td class="px-2 py-2">{{ item.satuan }}</td>
           <td class="px-2 py-2 text-right tabular-nums">{{ formatRupiah(item.harga_jual) }}</td>
           <td class="px-2 py-2 text-right tabular-nums">{{ formatRupiah(item.subtotal) }}</td>
@@ -66,16 +83,22 @@ defineProps<{
       <span class="font-semibold">Keterangan: </span>{{ data.keterangan }}
     </section>
 
-    <footer class="mt-10 grid grid-cols-2 gap-10 text-center text-xs">
+    <footer class="mt-10 grid grid-cols-3 gap-6 text-center text-xs">
       <div>
         <p class="text-slate-600">Diterima oleh</p>
-        <div class="mx-auto mt-12 w-40 border-t border-slate-400 pt-1 text-slate-500">
+        <div class="mx-auto mt-12 w-32 border-t border-slate-400 pt-1 text-slate-500">
+          Tanda tangan &amp; tanggal
+        </div>
+      </div>
+      <div>
+        <p class="text-slate-600">Pengecek</p>
+        <div class="mx-auto mt-12 w-32 border-t border-slate-400 pt-1 text-slate-500">
           Tanda tangan &amp; tanggal
         </div>
       </div>
       <div>
         <p class="text-slate-600">Hormat kami</p>
-        <div class="mx-auto mt-12 w-40 border-t border-slate-400 pt-1 text-slate-500">
+        <div class="mx-auto mt-12 w-32 border-t border-slate-400 pt-1 text-slate-500">
           CV RPA FROST
         </div>
       </div>

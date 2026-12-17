@@ -52,6 +52,8 @@ interface SaleRowItem {
   name: string
   barcode?: string
   unit?: string
+  /** Jumlah satuan dasar per karton; 0 berarti konversi karton tidak tersedia. */
+  qty_per_carton?: number
   hj1: number
   hj2: number
   hj3: number
@@ -61,7 +63,10 @@ interface SaleRowItem {
 interface SaleRow {
   key: number
   item: SaleRowItem
+  /** Qty dalam satuan dasar (pcs) — nilai yang dikirim ke backend. */
   qty: number | null
+  /** Qty dalam karton; sinkron dengan qty (pcs) melalui qty_per_carton. */
+  qty_carton: number | null
   harga_jual: number | null
   manual: boolean
   /** Maksimum qty yang diketahui; pada edit sudah termasuk reservasi nota ini. */
@@ -145,6 +150,7 @@ function toRowItem(item: Item): SaleRowItem {
     name: item.name,
     barcode: item.barcode,
     unit: item.unit,
+    qty_per_carton: Number(item.qty_per_carton ?? 0),
     hj1: Number(item.hj1 ?? 0),
     hj2: Number(item.hj2 ?? 0),
     hj3: Number(item.hj3 ?? 0),
@@ -208,6 +214,7 @@ async function addItem(
 
     if (existing) {
       existing.qty = resultingQty
+      existing.qty_carton = toCartonQty(existing, resultingQty)
       existing.stokTersedia = limit
       return
     }
@@ -218,6 +225,7 @@ async function addItem(
       key: rowKey++,
       item,
       qty: preset?.qty ?? null,
+      qty_carton: null,
       harga_jual: price,
       manual:
         preset?.manual ??
@@ -231,11 +239,20 @@ async function addItem(
 }
 
 async function addHistoryItem(purchase: PriceHistoryData): Promise<void> {
+  let qtyPerCarton = 0
+  try {
+    const master = await getItem(purchase.barang_id)
+    qtyPerCarton = Number(master.qty_per_carton ?? 0)
+  } catch {
+    // Master barang tidak dapat dibaca; konversi karton dinonaktifkan.
+  }
+
   const item: SaleRowItem = {
     id: purchase.barang_id,
     name: purchase.nama_barang,
     barcode: purchase.barcode,
     unit: purchase.satuan,
+    qty_per_carton: qtyPerCarton,
     hj1: Number(purchase.hj1 ?? 0),
     hj2: Number(purchase.hj2 ?? 0),
     hj3: Number(purchase.hj3 ?? 0),
@@ -255,6 +272,39 @@ async function onPickSelections(selections: SalesPickerSelection[]): Promise<voi
     if (selection.kind === 'history') await addHistoryItem(selection.history)
     else await addItem(toRowItem(selection.item))
   }
+}
+
+function roundQty(value: number, decimals = 4): number {
+  const factor = 10 ** decimals
+  return Math.round(value * factor) / factor
+}
+
+function cartonSize(row: SaleRow): number {
+  const size = Number(row.item.qty_per_carton ?? 0)
+  return Number.isFinite(size) && size > 0 ? size : 0
+}
+
+function toCartonQty(row: SaleRow, pcsQty: number | null): number | null {
+  const size = cartonSize(row)
+  if (pcsQty === null || size <= 0) return null
+  return roundQty(pcsQty / size)
+}
+
+/** Input qty karton → otomatis isi qty pcs (nilai yang dikirim ke backend). */
+function onCartonQtyInput(row: SaleRow, value: number | null): void {
+  row.qty_carton = value
+  if (value === null) {
+    row.qty = null
+    return
+  }
+  const size = cartonSize(row)
+  if (size > 0) row.qty = roundQty(value * size)
+}
+
+/** Input qty pcs → otomatis isi qty karton. */
+function onPcsQtyInput(row: SaleRow, value: number | null): void {
+  row.qty = value
+  row.qty_carton = toCartonQty(row, value)
 }
 
 function onPriceChange(row: SaleRow, value: number | null): void {
@@ -369,6 +419,7 @@ async function loadExisting(): Promise<void> {
           name: item.nama_barang,
           barcode: item.barcode,
           unit: item.satuan,
+          qty_per_carton: 0,
           hj1: Number(item.harga_jual ?? 0),
           hj2: Number(item.harga_jual ?? 0),
           hj3: Number(item.harga_jual ?? 0),
@@ -383,10 +434,15 @@ async function loadExisting(): Promise<void> {
 
         const available = await fetchAvailability(item.barang_id)
 
+        const cartonSizeValue = Number(rowItem.qty_per_carton ?? 0)
         return {
           key: rowKey++,
           item: rowItem,
           qty: item.qty,
+          qty_carton:
+            Number.isFinite(cartonSizeValue) && cartonSizeValue > 0
+              ? roundQty(item.qty / cartonSizeValue)
+              : null,
           harga_jual: item.harga_jual,
           manual: item.is_harga_manual,
           stokTersedia: available === null ? null : available + item.qty,
@@ -605,6 +661,7 @@ async function submit(): Promise<void> {
             <h3 class="card-title">Item Nota</h3>
             <p class="mt-0.5 text-xs text-slate-400">
               Produk duplikat otomatis digabung; qty tidak boleh melebihi stok tersedia.
+              Qty karton &amp; pcs saling terisi otomatis; yang dikirim ke backend selalu qty pcs.
             </p>
           </div>
           <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -635,7 +692,8 @@ async function submit(): Promise<void> {
             <thead class="bg-slate-50">
               <tr>
                 <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Barang</th>
-                <th class="w-24 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Qty</th>
+                <th class="w-24 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Karton</th>
+                <th class="w-24 px-2 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Qty Pcs</th>
                 <th class="w-44 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Harga Jual</th>
                 <th class="w-28 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Stok Tersedia</th>
                 <th class="w-36 px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Subtotal</th>
@@ -649,6 +707,9 @@ async function submit(): Promise<void> {
                   <p class="text-xs text-slate-400">
                     <span class="font-mono">{{ row.item.barcode }}</span>
                     · {{ row.item.unit }}
+                    <template v-if="cartonSize(row) > 0">
+                      · 1 karton = {{ formatNumber(cartonSize(row)) }} {{ row.item.unit }}
+                    </template>
                   </p>
                   <p v-if="qtyError(row)" class="mt-1 text-xs text-rose-600">
                     {{ qtyError(row) }}
@@ -657,12 +718,23 @@ async function submit(): Promise<void> {
                     {{ priceError(row) }}
                   </p>
                 </td>
-                <td class="px-3 py-3">
+                <td class="px-2 py-3">
                   <NumberInput
-                    v-model="row.qty"
+                    :model-value="row.qty_carton"
+                    class="input px-2 py-1.5 text-right tabular-nums"
+                    :class="qtyError(row) ? 'border-rose-300' : ''"
+                    :disabled="submitting || cartonSize(row) <= 0"
+                    :placeholder="cartonSize(row) > 0 ? '' : '—'"
+                    @update:model-value="onCartonQtyInput(row, $event)"
+                  />
+                </td>
+                <td class="px-2 py-3">
+                  <NumberInput
+                    :model-value="row.qty"
                     class="input px-2 py-1.5 text-right tabular-nums"
                     :class="qtyError(row) ? 'border-rose-300' : ''"
                     :disabled="submitting"
+                    @update:model-value="onPcsQtyInput(row, $event)"
                   />
                 </td>
                 <td class="px-3 py-3">

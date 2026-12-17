@@ -5,8 +5,9 @@ import { ArrowLeft, Loader2, Printer } from '@lucide/vue'
 import NotaPenjualanPrint from '@/components/print/NotaPenjualanPrint.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import { ApiError } from '@/api/errors'
-import { getSalePrint } from '@/api/endpoints/transactions'
-import type { SalePrintData } from '@/api/types/transactions'
+import { getItem } from '@/api/endpoints/master'
+import { getSale, getSalePrint } from '@/api/endpoints/transactions'
+import type { SaleDetail, SalePrintData } from '@/api/types/transactions'
 import { usePrint } from '@/composables/usePrint'
 
 const route = useRoute()
@@ -17,11 +18,59 @@ const data = ref<SalePrintData | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 
+/**
+ * Payload print backend tidak menyertakan `qty_per_carton`. Ambil detail nota
+ * (permission sama dengan print) lalu master barang per item untuk mengisi
+ * konversi karton; kegagalan tambahan ini tidak menggagalkan cetak nota.
+ */
+async function loadCartonFactors(
+  saleId: string,
+): Promise<Map<string, number>> {
+  const factors = new Map<string, number>()
+  let detail: SaleDetail | null = null
+  try {
+    detail = await getSale(saleId)
+  } catch {
+    return factors
+  }
+
+  await Promise.all(
+    detail.items.map(async (item) => {
+      try {
+        const master = await getItem(item.barang_id)
+        const size = Number(master.qty_per_carton ?? 0)
+        if (Number.isFinite(size) && size > 0) {
+          factors.set(`${item.nama_barang}::${Number(item.qty)}`, size)
+          if (!factors.has(item.nama_barang)) factors.set(item.nama_barang, size)
+        }
+      } catch {
+        // Master barang tidak dapat dibaca; kolom karton tampil "—".
+      }
+    }),
+  )
+
+  return factors
+}
+
 async function load(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    data.value = await getSalePrint(String(route.params.id))
+    const saleId = String(route.params.id)
+    const [printData, factors] = await Promise.all([
+      getSalePrint(saleId),
+      loadCartonFactors(saleId),
+    ])
+    data.value = {
+      ...printData,
+      items: printData.items.map((item) => ({
+        ...item,
+        qty_per_carton:
+          factors.get(`${item.nama_barang}::${Number(item.qty)}`) ??
+          factors.get(item.nama_barang) ??
+          null,
+      })),
+    }
   } catch (caught) {
     error.value =
       caught instanceof ApiError ? caught.message : 'Gagal memuat nota untuk dicetak.'
