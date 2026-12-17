@@ -6,7 +6,7 @@ import ExportExcelButton from '@/components/common/ExportExcelButton.vue'
 import ReportTable, { type ReportColumn } from '@/components/reports/ReportTable.vue'
 import InlineAlert from '@/components/common/InlineAlert.vue'
 import ProductPicker from '@/components/common/ProductPicker.vue'
-import AppModal from '@/components/common/AppModal.vue'
+import BarangMasukDetailModal from '@/components/transaksi/BarangMasukDetailModal.vue'
 import { ApiError } from '@/api/errors'
 import { listSuppliers } from '@/api/endpoints/master'
 import {
@@ -45,9 +45,9 @@ const drillSummary = ref<BarangMasukSummary | null>(null)
 const drillLoading = ref(false)
 const drillError = ref<string | null>(null)
 
-const selectedNota = ref<BarangMasukNotaRow | null>(null)
+const selectedNotaId = ref<string | null>(null)
 
-const isRekapMode = computed(() => mode.value === 'barang' || mode.value === 'produk')
+const isRekapMode = computed(() => mode.value === 'barang')
 const isNotaMode = computed(() => mode.value === 'nota')
 
 const detailRows = computed<BarangMasukRow[]>(() =>
@@ -87,7 +87,7 @@ watch(mode, () => {
   drillItem.value = null
   drillRows.value = []
   drillError.value = null
-  selectedNota.value = null
+  selectedNotaId.value = null
   void load()
 })
 
@@ -104,7 +104,7 @@ async function load(): Promise<void> {
   drillItem.value = null
   drillRows.value = []
   drillError.value = null
-  selectedNota.value = null
+  selectedNotaId.value = null
 
   if (!startDate.value || !endDate.value) {
     filterError.value = 'Tanggal awal dan akhir wajib diisi.'
@@ -313,10 +313,10 @@ const exportRows = computed<Record<string, unknown>[]>(() => {
     >
       <template #actions>
         <ExportExcelButton
-          :file-name="excelFileName('laporan-barang-masuk', drillItem ? drillItem.barcode || 'produk' : mode)"
+          :file-name="excelFileName('laporan-barang-masuk', drillItem ? drillItem.barcode || 'mutasi' : mode)"
           sheet-name="Barang Masuk"
           title="Laporan Barang Masuk"
-          :subtitle="`${formatDate(startDate)} s/d ${formatDate(endDate)} · Mode ${drillItem ? 'produk' : mode}`"
+          :subtitle="`${formatDate(startDate)} s/d ${formatDate(endDate)} · Mode ${drillItem ? 'mutasi barang' : mode}`"
           :columns="exportColumns"
           :rows="exportRows"
           :disabled="loading || drillLoading"
@@ -326,20 +326,11 @@ const exportRows = computed<Record<string, unknown>[]>(() => {
 
     <div class="card p-4">
       <div class="grid gap-3 lg:grid-cols-12">
-        <div class="lg:col-span-2">
-          <label for="bm-mode" class="label">Mode</label>
-          <select id="bm-mode" v-model="mode" class="input">
-            <option value="detail">Detail</option>
-            <option value="barang">Rekap Barang</option>
-            <option value="produk">Rekap Produk</option>
-            <option value="nota">Rekap Nota</option>
-          </select>
-        </div>
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-3">
           <label for="bm-start" class="label">Tanggal Awal</label>
           <input id="bm-start" v-model="startDate" type="date" class="input" />
         </div>
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-3">
           <label for="bm-end" class="label">Tanggal Akhir</label>
           <input id="bm-end" v-model="endDate" type="date" class="input" />
         </div>
@@ -389,6 +380,33 @@ const exportRows = computed<Record<string, unknown>[]>(() => {
         </div>
       </div>
       <InlineAlert v-if="filterError" class="mt-3" :message="filterError" />
+    </div>
+
+    <div class="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <button
+        type="button"
+        class="rounded-lg px-4 py-2 text-sm font-medium transition"
+        :class="mode === 'detail' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+        @click="mode = 'detail'"
+      >
+        Detail
+      </button>
+      <button
+        type="button"
+        class="rounded-lg px-4 py-2 text-sm font-medium transition"
+        :class="mode === 'barang' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+        @click="mode = 'barang'"
+      >
+        Rekap Barang
+      </button>
+      <button
+        type="button"
+        class="rounded-lg px-4 py-2 text-sm font-medium transition"
+        :class="mode === 'nota' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+        @click="mode = 'nota'"
+      >
+        Rekap Nota
+      </button>
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2">
@@ -456,7 +474,7 @@ const exportRows = computed<Record<string, unknown>[]>(() => {
           :columns="rekapColumns"
           :rows="reportRowsForTable"
           :loading="loading"
-          :empty-title="`Belum ada rekap ${mode === 'produk' ? 'produk' : 'barang'}`"
+          :empty-title="'Belum ada rekap barang'"
           empty-description="Ubah rentang tanggal atau filter supplier."
           @retry="load"
         >
@@ -500,7 +518,7 @@ const exportRows = computed<Record<string, unknown>[]>(() => {
               <button
                 type="button"
                 class="font-mono text-xs font-semibold text-brand-700 hover:underline"
-                @click="selectedNota = toNotaRow(row)"
+                @click="selectedNotaId = toNotaRow(row).nota_id"
               >
                 {{ row.nomor_nota }}
               </button>
@@ -539,58 +557,11 @@ const exportRows = computed<Record<string, unknown>[]>(() => {
       </ReportTable>
     </div>
 
-    <AppModal
-      :open="Boolean(selectedNota)"
-      :title="selectedNota ? `Rekap Nota ${selectedNota.nomor_nota}` : 'Rekap Nota'"
-      description="Rincian item pada nota barang masuk."
-      size="lg"
-      @close="selectedNota = null"
-    >
-      <div v-if="selectedNota" class="space-y-4">
-        <div class="grid gap-4 sm:grid-cols-3">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tanggal</p>
-            <p class="mt-0.5 text-sm text-slate-700">{{ formatDate(selectedNota.tanggal) }}</p>
-          </div>
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Supplier</p>
-            <p class="mt-0.5 text-sm text-slate-700">{{ selectedNota.supplier || '—' }}</p>
-          </div>
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Nota</p>
-            <p class="mt-0.5 text-sm font-semibold text-slate-800">
-              {{ formatRupiah(selectedNota.total_nota) }}
-            </p>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto rounded-lg border border-slate-200">
-          <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50">
-              <tr>
-                <th class="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Barang</th>
-                <th class="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Satuan</th>
-                <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Jumlah</th>
-                <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Harga Beli</th>
-                <th class="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Nota</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 bg-white">
-              <tr v-for="(item, index) in selectedNota.items ?? []" :key="index">
-                <td class="px-3 py-2.5 font-medium text-slate-800">{{ item.nama_barang }}</td>
-                <td class="px-3 py-2.5 text-slate-600">{{ item.satuan }}</td>
-                <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ formatNumber(item.jumlah) }}</td>
-                <td class="px-3 py-2.5 text-right tabular-nums text-slate-600">{{ formatRupiah(item.harga_beli) }}</td>
-                <td class="px-3 py-2.5 text-right tabular-nums text-slate-800">{{ formatRupiah(item.total_nota) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <template #footer>
-        <button type="button" class="btn btn-primary" @click="selectedNota = null">Tutup</button>
-      </template>
-    </AppModal>
+    <BarangMasukDetailModal
+      :open="Boolean(selectedNotaId)"
+      :note-id="selectedNotaId"
+      readonly
+      @close="selectedNotaId = null"
+    />
   </div>
 </template>

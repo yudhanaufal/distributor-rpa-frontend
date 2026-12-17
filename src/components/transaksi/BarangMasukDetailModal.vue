@@ -9,10 +9,15 @@ import { getGoodsIn } from '@/api/endpoints/transactions'
 import type { GoodsInDetail } from '@/api/types/transactions'
 import { formatDate, formatDateTime, formatRupiah } from '@/utils/format'
 
-const props = defineProps<{
-  open: boolean
-  noteId: string | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    noteId: string | null
+    /** Mode lihat saja dari halaman Laporan: sembunyikan aksi cetak & batal. */
+    readonly?: boolean
+  }>(),
+  { readonly: false },
+)
 
 const emit = defineEmits<{ close: []; cancel: [note: GoodsInDetail] }>()
 
@@ -49,7 +54,11 @@ watch(
   <AppModal
     :open="open"
     title="Detail Nota Barang Masuk"
-    description="Nota tersimpan bersifat read-only. Hanya cetak atau pembatalan yang tersedia."
+    :description="
+      readonly
+        ? 'Nota tersimpan bersifat read-only. Tampilan hanya untuk dilihat.'
+        : 'Nota tersimpan bersifat read-only. Hanya cetak atau pembatalan yang tersedia.'
+    "
     size="xl"
     @close="emit('close')"
   >
@@ -158,7 +167,7 @@ watch(
     </div>
 
     <template #footer>
-      <template v-if="note">
+      <template v-if="note && !readonly">
         <RouterLink
           :to="{ name: 'print-barang-masuk', params: { id: note.id } }"
           class="btn btn-secondary"

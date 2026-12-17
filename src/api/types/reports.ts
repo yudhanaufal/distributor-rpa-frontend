@@ -2,7 +2,7 @@
 // Laporan Barang Masuk
 // ===========================================================================
 
-export type BarangMasukMode = 'detail' | 'barang' | 'produk' | 'nota'
+export type BarangMasukMode = 'detail' | 'barang' | 'nota'
 
 export interface BarangMasukRow {
   tanggal?: string
