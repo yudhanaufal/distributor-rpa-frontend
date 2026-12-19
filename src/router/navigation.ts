@@ -102,6 +102,17 @@ export const navigationGroups: NavGroup[] = [
         permission: 'keuangan.mutasi.view',
       },
       { label: 'Arus Kas', to: '/keuangan/arus-kas', permission: 'keuangan.arus_kas.view' },
+      {
+        label: 'Arus Kas Pusat',
+        to: '/keuangan/arus-kas-pusat',
+        permission: 'keuangan.mutasi_pusat.read',
+      },
+      { label: 'Sub-Dana', to: '/keuangan/sub-dana', permission: 'keuangan.sub_dana.read' },
+      {
+        label: 'Inventaris',
+        to: '/keuangan/inventaris',
+        permission: 'keuangan.inventaris.read',
+      },
     ],
   },
   {

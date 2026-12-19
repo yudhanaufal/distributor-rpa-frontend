@@ -226,6 +226,425 @@
                 }
             }
         },
+        "/inventaris": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil daftar barang inventaris beserta nominal, lokasi, status (ANGSURAN/LUNAS), total_dibayar, dan sisa_kurang_bayar. Mendukung filter status, lokasi, pencarian nama, dan pagination.\nPermission: keuangan.inventaris.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Daftar barang inventaris",
+                "parameters": [
+                    {
+                        "enum": [
+                            "ANGSURAN",
+                            "LUNAS"
+                        ],
+                        "type": "string",
+                        "description": "Status barang",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter lokasi (ILIKE)",
+                        "name": "lokasi",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cari nama barang",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (maksimal 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/asset.ItemListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menambah barang inventaris baru. Dalam satu transaksi: barang disimpan dengan lokasi \"Gudang RPA\", status ANGSURAN, total_dibayar 0, sisa_kurang_bayar = nominal_barang, dan tercatat mutasi penempatan awal ke \"Gudang RPA\" bertanggal hari ini.\nPermission: keuangan.inventaris.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Tambah barang inventaris",
+                "parameters": [
+                    {
+                        "description": "Data barang inventaris",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/asset.CreateItemRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/asset.CreateItemResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventaris/angsuran/{id}/pembalikan": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengoreksi angsuran berstatus AKTIF dengan membuat baris pembalik (reversal_of_id) dan menandai angsuran asli DIBALIK: saldo sub-dana fund_id angsuran asli bertambah kembali, total_dibayar berkurang, sisa_kurang_bayar dihitung ulang, dan status barang kembali ANGSURAN bila sisa \u003e 0. Angsuran yang sudah DIBALIK atau baris pembalik ditolak 422 INSTALLMENT_ALREADY_REVERSED.\nPermission: keuangan.inventaris.pembalikan. Role default: manajer; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Pembalikan angsuran inventaris",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID angsuran yang dibalik (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data pembalikan angsuran",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/asset.ReverseInstallmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/asset.InstallmentActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "INSTALLMENT_ALREADY_REVERSED",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventaris/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil detail barang inventaris beserta riwayat penempatan dan riwayat angsuran (termasuk sumber dana, sisa setelah bayar, causes_negative, dan status pembalikan).\nPermission: keuangan.inventaris.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Detail barang inventaris",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID barang inventaris (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/asset.ItemDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventaris/{id}/angsuran": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mencatat pembayaran angsuran dari sub-dana yang dipilih (sumber_dana_id wajib, sub-dana harus aktif). Validasi nominal_bayar \u003c= sisa_kurang_bayar dan barang belum LUNAS. Saldo sub-dana terpilih berkurang (boleh menjadi minus; bila minus dan confirm_negative=false → 422 NEGATIVE_BALANCE_WARNING, kirim ulang dengan confirm_negative=true). Total dibayar dan sisa kurang bayar diperbarui; status otomatis LUNAS saat sisa 0; mutasi angsuran mencatat sisa_setelah_bayar dan causes_negative.\nPermission: keuangan.inventaris.angsuran. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Catat pembayaran angsuran inventaris",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID barang inventaris (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data pembayaran angsuran",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/asset.PayInstallmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/asset.InstallmentActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal (VALIDATION_ERROR), termasuk sumber_dana_id tidak diisi",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Barang atau sub-dana tidak ditemukan",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "NEGATIVE_BALANCE_WARNING, INSTALLMENT_EXCEEDS_REMAINING, INVENTORY_ALREADY_PAID_OFF, atau SUBFUND_INACTIVE",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/inventaris/{id}/penempatan": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menambah riwayat penempatan (immutable) dan memperbarui lokasi barang inventaris ke lokasi terbaru dalam satu transaksi. Berlaku untuk barang berstatus ANGSURAN maupun LUNAS.\nPermission: keuangan.inventaris.penempatan. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Catat mutasi penempatan barang",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID barang inventaris (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data penempatan",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/asset.AddPlacementRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/asset.PlacementResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/keuangan/arus-kas": {
             "get": {
                 "security": [
@@ -2251,7 +2670,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Memetakan Supplier - Transaksi Barang Keluar (nota FINAL) - rincian barang berpajak (DPP, tarif PPN, nilai PPN, total). Dikelompokkan berdasarkan supplier asal batch FIFO.\nPermission: laporan.pajak_barang_keluar.read. Role default: manajer; admin/staff hanya jika diberi custom permission; owner selalu diizinkan.",
+                "description": "Menampilkan daftar invoice (nota FINAL) yang memiliki minimal satu item penjualan berstatus pajak (sales_items.tax_category sesuai tax_status, default PAJAK). Invoice tanpa item pajak tidak ditampilkan. Setiap baris berisi ringkasan per invoice (jumlah item, total DPP, total PPN, total nilai transaksi). Gunakan endpoint detail untuk melihat item sales pajak pada invoice.\nPermission: laporan.pajak_barang_keluar.read. Role default: manajer; admin/staff hanya jika diberi custom permission; owner selalu diizinkan.",
                 "produces": [
                     "application/json"
                 ],
@@ -2292,7 +2711,7 @@
                             "NON_PAJAK"
                         ],
                         "type": "string",
-                        "description": "Filter status pajak barang",
+                        "description": "Filter status pajak item penjualan (default PAJAK)",
                         "name": "tax_status",
                         "in": "query"
                     }
@@ -2318,6 +2737,64 @@
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/laporan/pajak-barang-keluar/{nota_id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menampilkan rincian item penjualan berstatus pajak (sales_items.tax_category = PAJAK) pada satu invoice berstatus FINAL, termasuk DPP, tarif PPN, nilai PPN, total, dan supplier asal batch FIFO.\nPermission: laporan.pajak_barang_keluar.read. Role default: manajer; admin/staff hanya jika diberi custom permission; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Laporan"
+                ],
+                "summary": "Detail laporan pajak barang keluar per invoice",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID nota penjualan/invoice (UUID)",
+                        "name": "nota_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/report.PajakBarangKeluarDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "nota_id bukan UUID valid",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Nota penjualan tidak ditemukan atau bukan FINAL",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorResponse"
                         }
@@ -3433,7 +3910,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Membuat pelanggan baru. marketer_id wajib diisi dan harus menunjuk pemasar yang aktif.\nPermission: master.pelanggan.write. Role default: manajer, admin; owner selalu diizinkan.",
+                "description": "Membuat pelanggan baru. marketer_id wajib diisi dan harus menunjuk pemasar yang aktif. nik opsional, harus 16 digit angka dan unik.\nPermission: master.pelanggan.write. Role default: manajer, admin; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4840,6 +5317,627 @@
                 }
             }
         },
+        "/mutasi-pusat": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil riwayat seluruh mutasi pusat (MASUK, KELUAR, PEMBERIAN, PINJAM, KEMBALI, PEMBALIKAN) dengan filter tipe, sumber, status, dana_id (from_fund_id atau to_fund_id), rentang tanggal, dan pagination. Urutan terbaru lebih dulu.\nPermission: keuangan.mutasi_pusat.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Daftar mutasi pusat",
+                "parameters": [
+                    {
+                        "enum": [
+                            "MASUK",
+                            "KELUAR",
+                            "PEMBERIAN",
+                            "PINJAM",
+                            "KEMBALI",
+                            "PEMBALIKAN"
+                        ],
+                        "type": "string",
+                        "description": "Tipe mutasi",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "PRODUKSI",
+                            "DISTRIBUTOR",
+                            "LAIN_LAIN"
+                        ],
+                        "type": "string",
+                        "description": "Sumber kas masuk",
+                        "name": "source",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "AKTIF",
+                            "LUNAS",
+                            "DIBALIK"
+                        ],
+                        "type": "string",
+                        "description": "Status mutasi",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter sub-dana (UUID)",
+                        "name": "dana_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal awal (YYYY-MM-DD)",
+                        "name": "tanggal_awal",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal akhir (YYYY-MM-DD)",
+                        "name": "tanggal_akhir",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (maksimal 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi filter gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/keluar": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mencatat kas keluar pusat (tipe KELUAR) dan mengurangi Saldo Pusat. Bila saldo setelah transaksi minus dan confirm_negative=false, server mengembalikan 422 NEGATIVE_BALANCE_WARNING; kirim ulang dengan confirm_negative=true untuk melanjutkan (saldo minus diizinkan dan causes_negative=true).\nPermission: keuangan.mutasi_pusat.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Input kas keluar Bank Utama",
+                "parameters": [
+                    {
+                        "description": "Data kas keluar",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.CreateKeluarRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal (VALIDATION_ERROR)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "NEGATIVE_BALANCE_WARNING",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/masuk": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mencatat kas masuk ke Bank Utama (tipe MASUK) dan menambah Saldo Pusat. Wajib sumber PRODUKSI/DISTRIBUTOR/LAIN_LAIN, nominal \u003e 0, tanggal, dan keterangan.\nPermission: keuangan.mutasi_pusat.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Input kas masuk Bank Utama",
+                "parameters": [
+                    {
+                        "description": "Data kas masuk",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.CreateMasukRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal (VALIDATION_ERROR)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/pemberian": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Memberikan dana pusat ke sub-dana tujuan aktif (tipe PEMBERIAN, final/hibah): Saldo Pusat berkurang dan saldo sub-dana tujuan bertambah. Bila Saldo Pusat akan minus dan confirm_negative=false → 422 NEGATIVE_BALANCE_WARNING; kirim ulang dengan confirm_negative=true.\nPermission: keuangan.mutasi_pusat.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Pemberian dana dari Bank Utama ke sub-dana",
+                "parameters": [
+                    {
+                        "description": "Data pemberian dana",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.CreatePemberianRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Sub-dana tujuan tidak ditemukan",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "NEGATIVE_BALANCE_WARNING atau SUBFUND_INACTIVE",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/pinjaman": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mencatat pinjaman antar sub-dana (tipe PINJAM, status AKTIF): saldo dana asal berkurang dan dana tujuan bertambah. Dana asal dan tujuan harus sub-dana aktif yang berbeda. Bila saldo dana asal akan minus dan confirm_negative=false → 422 NEGATIVE_BALANCE_WARNING; kirim ulang dengan confirm_negative=true.\nPermission: keuangan.mutasi_pusat.pinjam. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Peminjaman antar sub-dana",
+                "parameters": [
+                    {
+                        "description": "Data peminjaman",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.CreatePinjamRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Sub-dana tidak ditemukan",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "NEGATIVE_BALANCE_WARNING, SAME_SUBFUND_NOT_ALLOWED, atau SUBFUND_INACTIVE",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/pinjaman/{id}/kembali": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mencatat pengembalian (sebagian atau penuh) atas mutasi PINJAM berstatus AKTIF (tipe KEMBALI): saldo peminjam berkurang (bila minus perlu confirm_negative=true), saldo pemberi pinjaman bertambah. Status PINJAM menjadi LUNAS saat sisa pinjaman 0. Nominal tidak boleh melebihi sisa pinjaman.\nPermission: keuangan.mutasi_pusat.pinjam. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Pengembalian pinjaman antar sub-dana",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID mutasi PINJAM (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data pengembalian",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.CreateKembaliRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Mutasi pinjaman tidak ditemukan",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "NEGATIVE_BALANCE_WARNING, LOAN_NOT_ACTIVE, REPAYMENT_EXCEEDS_LOAN, atau SUBFUND_INACTIVE",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/ringkasan": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menampilkan Saldo Pusat, Total Dana (= Saldo Pusat + jumlah seluruh saldo sub-dana, termasuk nilai minus), serta daftar sub-dana dengan saldo dan flag saldo_minus. Modul terpisah dari Keuangan MVP.\nPermission: keuangan.bank_utama.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Ringkasan Bank Utama",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.SummaryResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil detail satu baris mutasi pusat termasuk dana asal/tujuan, referensi mutasi (pinjaman/pembalikan), status, causes_negative, dan informasi pembalikan.\nPermission: keuangan.mutasi_pusat.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Detail mutasi pusat",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID mutasi pusat (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mutasi-pusat/{id}/pembalikan": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengoreksi mutasi pusat yang salah dengan membuat baris PEMBALIKAN (efek saldo kebalikan mutasi asli) dan menandai mutasi asli DIBALIK. Mutasi asli harus AKTIF; PEMBALIKAN tidak dapat dibalik; PINJAM hanya dapat dibalik bila tidak ada pengembalian aktif; KEMBALI dapat dibalik dan mengembalikan status pinjaman induk menjadi AKTIF bila sisa \u003e 0. Bila pembalikan membuat saldo minus dan confirm_negative=false → 422 NEGATIVE_BALANCE_WARNING.\nPermission: keuangan.mutasi_pusat.pembalikan. Role default: manajer; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Pembalikan mutasi pusat (mutasi balik)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID mutasi asli yang dibalik (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data pembalikan",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.ReverseMutationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.MutationActionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "NEGATIVE_BALANCE_WARNING, MUTATION_NOT_REVERSIBLE, MUTATION_ALREADY_REVERSED, atau LOAN_HAS_REPAYMENTS",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/penjualan": {
             "get": {
                 "security": [
@@ -4942,7 +6040,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Membuat Nota Sementara (status SEMENTARA): memvalidasi Stok Tersedia (Stok Fisik - Stok Direservasi), menggabungkan baris barang duplikat, dan menyimpan harga jual (HJ atau manual). Tidak mengurangi stok fisik dan tidak membentuk piutang.\nPermission: transaksi.barang_keluar.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Membuat Nota Sementara (status SEMENTARA): memvalidasi Stok Tersedia (Stok Fisik - Stok Direservasi), menggabungkan baris barang duplikat, dan menyimpan harga jual (HJ atau manual). PPN tidak dihitung otomatis: dihitung hanya dari tax_rate per item yang dikirim frontend; tax_rate=0/kosong menonaktifkan PPN item. Response memuat tax_rate/tax_amount per item dan total_tax_amount; total_nominal sudah termasuk PPN. Tidak mengurangi stok fisik dan tidak membentuk piutang.\nPermission: transaksi.barang_keluar.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5142,7 +6240,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Mengganti item dan/atau header Nota Sementara, menyesuaikan reservasi stok. Hanya nota berstatus SEMENTARA yang boleh diubah; status lain menghasilkan 409.\nPermission: transaksi.barang_keluar.update. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Mengganti item dan/atau header Nota Sementara, menyesuaikan reservasi stok, dan menghitung ulang PPN per item dari tax_rate opsional yang dikirim frontend (tanpa PPN otomatis). Hanya nota berstatus SEMENTARA yang boleh diubah; status lain menghasilkan 409.\nPermission: transaksi.barang_keluar.update. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5570,7 +6668,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Menyimpan retur dari pelanggan sebagai mutasi barang masuk: menambah stok fisik \u0026 stok tersedia, membuat adjustment batch FIFO dengan HPP master, mencatat nomor retur dan mutasi RETURN_CUSTOMER. Tidak mengubah piutang, omzet, laba rugi, maupun arus kas.\nPermission: transaksi.retur_pelanggan.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Menyimpan retur dari pelanggan: menambah stok fisik \u0026 stok tersedia, membuat adjustment batch FIFO dengan HPP master, mencatat nomor retur dan mutasi RETURN_CUSTOMER, lalu mengurangi piutang aktif pelanggan secara FIFO sebesar nilai retur (qty x harga jual nota terkait, termasuk pajak). Kelebihan nilai retur dicatat sebagai saldo kredit pelanggan (source_type RETURN). Tidak mengubah arus kas, omzet, maupun laba rugi. Jika barang belum pernah dijual ke pelanggan tersebut, request ditolak 422.\nPermission: transaksi.retur_pelanggan.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5775,7 +6873,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Menyimpan retur ke supplier sebagai mutasi barang keluar: memvalidasi stok tersedia, mengurangi stok fisik dengan prioritas batch supplier lalu FIFO, dan mencatat mutasi RETURN_SUPPLIER. Tidak mengurangi hutang supplier maupun arus kas.\nPermission: transaksi.retur_supplier.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Menyimpan retur ke supplier: memvalidasi stok tersedia, mengurangi stok fisik dengan prioritas batch supplier lalu FIFO, mencatat mutasi RETURN_SUPPLIER, lalu mengurangi hutang aktif supplier secara FIFO sebesar nilai retur (qty x harga beli efektif batch yang diretur). Kelebihan nilai retur dicatat sebagai saldo lebih supplier (source_type RETURN). Tidak mengubah arus kas, omzet, maupun laba rugi.\nPermission: transaksi.retur_supplier.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5902,7 +7000,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Mengambil daftar sesi Stock Opname dengan filter status, tipe, rentang tanggal, pencarian nomor, dan pagination.\nPermission: persediaan.stock_opname.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Mengambil daftar sesi Stock Opname dengan filter status, tipe, rentang tanggal, pencarian nomor, dan pagination. Setiap baris menyertakan total_items, total_difference_items, dan total_difference_value (total nilai selisih = selisih qty x harga beli terakhir).\nPermission: persediaan.stock_opname.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "produces": [
                     "application/json"
                 ],
@@ -6002,7 +7100,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Membuat sesi Stock Opname FULL (memuat seluruh SKU aktif dan mengunci mutasi stok item terkait) atau PARSIAL (filter kategori/lokasi-rak/supplier atau pilihan SKU manual; item di luar daftar tidak dikunci).\nPermission: persediaan.stock_opname.create. Role default: manajer, admin; owner selalu diizinkan.",
+                "description": "Membuat sesi Stock Opname FULL (memuat seluruh SKU aktif dan mengunci mutasi stok item terkait) atau PARSIAL (filter kategori/lokasi-rak/supplier atau pilihan SKU manual; item di luar daftar tidak dikunci). Response menyertakan items (last_buy_price, difference_value), summary nilai selisih (total_value_in, total_value_out, total_value_difference), dan header total_difference_value.\nPermission: persediaan.stock_opname.create. Role default: manajer, admin; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6071,7 +7169,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Mengambil detail sesi Stock Opname beserta seluruh item (system_qty, physical_qty, difference_qty), snapshot filter PARSIAL, dan ringkasan selisih.\nPermission: persediaan.stock_opname.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Mengambil detail sesi Stock Opname beserta seluruh item (system_qty, physical_qty, difference_qty, last_buy_price, difference_value), snapshot filter PARSIAL, ringkasan kuantitas dan nilai selisih (total_value_in, total_value_out, total_value_difference), serta header total_difference_value. Nilai selisih = difference_qty x last_buy_price (harga beli terakhir = items.master_hpp).\nPermission: persediaan.stock_opname.read. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "produces": [
                     "application/json"
                 ],
@@ -6205,7 +7303,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Mengisi/mengubah physical_qty item (difference_qty dihitung otomatis = physical_qty - system_qty) dan menambah item manual khusus sesi PARSIAL. Status DRAFT berubah menjadi COUNTING saat hasil hitung pertama disimpan.\nPermission: persediaan.stock_opname.write. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Mengisi/mengubah physical_qty item (difference_qty dihitung otomatis = physical_qty - system_qty) dan menambah item manual khusus sesi PARSIAL. last_buy_price diisi harga beli terakhir (items.master_hpp) dan difference_value = difference_qty x last_buy_price; header total_difference_value disinkronkan. Status DRAFT berubah menjadi COUNTING saat hasil hitung pertama disimpan.\nPermission: persediaan.stock_opname.write. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6287,7 +7385,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Menyelesaikan sesi: menghitung Selisih = Stok Fisik - Stok Sistem, mencatat mutasi STOCK_OPNAME ke stock_movements, menyesuaikan batch FIFO, memperbarui items.current_stock = physical_qty, melepas kunci item, dan menandai sesi COMPLETED. Tidak membuat jurnal keuangan/hutang/piutang.\nPermission: persediaan.stock_opname.reconcile. Role default: manajer; owner selalu diizinkan.",
+                "description": "Menyelesaikan sesi: menghitung Selisih = Stok Fisik - Stok Sistem, nilai selisih = selisih qty x harga beli terakhir (items.master_hpp), menyimpan last_buy_price/difference_value per item dan total_difference_value pada header, mencatat mutasi STOCK_OPNAME ke stock_movements, menyesuaikan batch FIFO, memperbarui items.current_stock = physical_qty, melepas kunci item, dan menandai sesi COMPLETED. Response summary memuat total_qty_in, total_qty_out, total_value_in, total_value_out, total_value_difference. Tidak membuat jurnal keuangan/hutang/piutang.\nPermission: persediaan.stock_opname.reconcile. Role default: manajer; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6342,6 +7440,392 @@
                     },
                     "422": {
                         "description": "OPNAME_INCOMPLETE, OPNAME_FINALIZED, atau INSUFFICIENT_BATCH_QTY",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/sub-dana": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil daftar sub-dana dengan saldo masing-masing, filter jenis, status aktif, pencarian nama, dan pagination.\nPermission: keuangan.sub_dana.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Daftar sub-dana",
+                "parameters": [
+                    {
+                        "enum": [
+                            "PAJAK",
+                            "FREEZER",
+                            "ANGSURAN",
+                            "LAINNYA"
+                        ],
+                        "type": "string",
+                        "description": "Jenis sub-dana",
+                        "name": "jenis",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter status aktif",
+                        "name": "is_active",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cari nama sub-dana",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (maksimal 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.SubFundListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Membuat master sub-dana baru dengan saldo awal 0. Nama unik (case-insensitive). Sub-dana baru dapat dipilih sebagai dana tujuan pemberian, pinjam antar sub-dana, dan sumber dana pembayaran angsuran inventaris.\nPermission: keuangan.sub_dana.write. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Buat sub-dana",
+                "parameters": [
+                    {
+                        "description": "Data sub-dana",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.CreateSubFundRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.SubFundResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "SUBFUND_NAME_EXISTS",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/sub-dana/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil detail satu sub-dana beserta saldo, ringkasan total pemberian dari pusat, total pinjam keluar/masuk aktif, dan jumlah pinjaman aktif.\nPermission: keuangan.sub_dana.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Detail sub-dana",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID sub-dana (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.SubFundDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengubah sebagian data master sub-dana (nama, jenis, is_active). Penonaktifan ditolak 422 SUBFUND_HAS_ACTIVE_LOAN bila sub-dana masih terlibat pinjaman AKTIF. Saldo tidak dapat diubah lewat endpoint ini.\nPermission: keuangan.sub_dana.write. Role default: manajer, admin; owner selalu diizinkan.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Ubah sub-dana",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID sub-dana (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Data perubahan sub-dana",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.UpdateSubFundRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.SubFundResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Validasi gagal",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "SUBFUND_NAME_EXISTS",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "SUBFUND_HAS_ACTIVE_LOAN",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/sub-dana/{id}/mutasi": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengambil riwayat mutasi masuk/keluar suatu sub-dana (pemberian dari pusat, pinjam, kembali, pembalikan) dengan field arah relatif terhadap sub-dana (MASUK bila sub-dana adalah to_fund_id, KELUAR bila from_fund_id), keterangan, dana lawan, status, dan pagination.\nPermission: keuangan.sub_dana.read. Role default: manajer, admin; owner selalu diizinkan.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Keuangan"
+                ],
+                "summary": "Riwayat mutasi sub-dana",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID sub-dana (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "MASUK",
+                            "KELUAR",
+                            "PEMBERIAN",
+                            "PINJAM",
+                            "KEMBALI",
+                            "PEMBALIKAN"
+                        ],
+                        "type": "string",
+                        "description": "Tipe mutasi",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal awal (YYYY-MM-DD)",
+                        "name": "tanggal_awal",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tanggal akhir (YYYY-MM-DD)",
+                        "name": "tanggal_akhir",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Halaman",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah per halaman (maksimal 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/centralfund.SubFundMutationListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/httpx.ErrorResponse"
                         }
@@ -6450,7 +7934,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Menyimpan nota Barang Masuk multi-item, menghitung diskon bertingkat 1-4, membentuk batch FIFO, mencatat mutasi stok masuk, memperbarui master HPP barang, dan membentuk hutang supplier dalam satu transaksi database.\nPermission: transaksi.barang_masuk.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
+                "description": "Menyimpan nota Barang Masuk multi-item, menghitung harga beli efektif dengan bonus qty (buy_price * qty / (qty + bonus_qty)), diskon bertingkat 1-4 (subtotal = net_unit_cost * (qty + bonus_qty)), membentuk batch FIFO dengan qty qty + bonus_qty, mencatat mutasi stok masuk, memperbarui master HPP barang, dan membentuk hutang supplier dalam satu transaksi database. PPN tidak dihitung otomatis: dihitung hanya dari tax_rate per item yang dikirim frontend (0/kosong menonaktifkan PPN item). Kategori pajak batch selalu menyalin tax_category supplier. Response memuat tax_rate/tax_amount/tax_category per item dan total_tax_amount pada header.\nPermission: transaksi.barang_masuk.create. Role default: manajer, admin, staff; owner selalu diizinkan.",
                 "consumes": [
                     "application/json"
                 ],
@@ -7181,6 +8665,505 @@
         }
     },
     "definitions": {
+        "asset.AddPlacementRequest": {
+            "type": "object",
+            "required": [
+                "lokasi",
+                "tanggal"
+            ],
+            "properties": {
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Pindah rak setelah renovasi"
+                },
+                "lokasi": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Gudang RPA Rak B"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-19"
+                }
+            }
+        },
+        "asset.CreateItemData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "diterima_dari": {
+                    "type": "string",
+                    "example": "CV Sumber Beku"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440301"
+                },
+                "lokasi": {
+                    "type": "string",
+                    "example": "Gudang RPA"
+                },
+                "nama_barang": {
+                    "type": "string",
+                    "example": "Freezer 2 Pintu"
+                },
+                "nominal_barang": {
+                    "type": "number",
+                    "example": 4500000
+                },
+                "penempatan_awal": {
+                    "$ref": "#/definitions/asset.PlacementData"
+                },
+                "sisa_kurang_bayar": {
+                    "type": "number",
+                    "example": 4000000
+                },
+                "status": {
+                    "type": "string",
+                    "example": "ANGSURAN"
+                },
+                "total_dibayar": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                }
+            }
+        },
+        "asset.CreateItemRequest": {
+            "type": "object",
+            "required": [
+                "diterima_dari",
+                "nama_barang",
+                "nominal_barang"
+            ],
+            "properties": {
+                "diterima_dari": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "CV Sumber Beku"
+                },
+                "nama_barang": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Freezer 2 Pintu"
+                },
+                "nominal_barang": {
+                    "type": "number",
+                    "example": 4500000
+                }
+            }
+        },
+        "asset.CreateItemResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/asset.CreateItemData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "asset.FundAfterData": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440102"
+                },
+                "nama": {
+                    "type": "string",
+                    "example": "Dana Angsuran"
+                },
+                "saldo_minus": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "saldo_setelah": {
+                    "type": "number",
+                    "example": -500000
+                }
+            }
+        },
+        "asset.FundRefData": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440102"
+                },
+                "nama": {
+                    "type": "string",
+                    "example": "Dana Angsuran"
+                }
+            }
+        },
+        "asset.InstallmentActionData": {
+            "type": "object",
+            "properties": {
+                "angsuran": {
+                    "$ref": "#/definitions/asset.InstallmentData"
+                },
+                "barang": {
+                    "$ref": "#/definitions/asset.ItemData"
+                },
+                "causes_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "sumber_dana": {
+                    "$ref": "#/definitions/asset.FundAfterData"
+                }
+            }
+        },
+        "asset.InstallmentActionResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/asset.InstallmentActionData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "asset.InstallmentData": {
+            "type": "object",
+            "properties": {
+                "causes_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440321"
+                },
+                "inventory_item_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440301"
+                },
+                "keterangan": {
+                    "type": "string",
+                    "example": "Angsuran ke-1"
+                },
+                "nominal_bayar": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "reversal_of_id": {
+                    "type": "string"
+                },
+                "reversal_reason": {
+                    "type": "string"
+                },
+                "reversed_at": {
+                    "type": "string"
+                },
+                "reversed_by": {
+                    "type": "string"
+                },
+                "sisa_setelah_bayar": {
+                    "type": "number",
+                    "example": 4000000
+                },
+                "status": {
+                    "type": "string",
+                    "example": "AKTIF"
+                },
+                "sumber_dana": {
+                    "$ref": "#/definitions/asset.FundRefData"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-19"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                }
+            }
+        },
+        "asset.ItemData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "diterima_dari": {
+                    "type": "string",
+                    "example": "CV Sumber Beku"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440301"
+                },
+                "lokasi": {
+                    "type": "string",
+                    "example": "Gudang RPA"
+                },
+                "nama_barang": {
+                    "type": "string",
+                    "example": "Freezer 2 Pintu"
+                },
+                "nominal_barang": {
+                    "type": "number",
+                    "example": 4500000
+                },
+                "sisa_kurang_bayar": {
+                    "type": "number",
+                    "example": 4000000
+                },
+                "status": {
+                    "type": "string",
+                    "example": "ANGSURAN"
+                },
+                "total_dibayar": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                }
+            }
+        },
+        "asset.ItemDetailData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "diterima_dari": {
+                    "type": "string",
+                    "example": "CV Sumber Beku"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440301"
+                },
+                "lokasi": {
+                    "type": "string",
+                    "example": "Gudang RPA"
+                },
+                "nama_barang": {
+                    "type": "string",
+                    "example": "Freezer 2 Pintu"
+                },
+                "nominal_barang": {
+                    "type": "number",
+                    "example": 4500000
+                },
+                "riwayat_angsuran": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/asset.InstallmentData"
+                    }
+                },
+                "riwayat_penempatan": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/asset.PlacementData"
+                    }
+                },
+                "sisa_kurang_bayar": {
+                    "type": "number",
+                    "example": 4000000
+                },
+                "status": {
+                    "type": "string",
+                    "example": "ANGSURAN"
+                },
+                "total_dibayar": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                }
+            }
+        },
+        "asset.ItemDetailResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/asset.ItemDetailData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "asset.ItemListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/asset.ItemData"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/httpx.PageMeta"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "asset.PayInstallmentRequest": {
+            "type": "object",
+            "required": [
+                "nominal_bayar",
+                "sumber_dana_id",
+                "tanggal"
+            ],
+            "properties": {
+                "confirm_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Angsuran ke-1"
+                },
+                "nominal_bayar": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "sumber_dana_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440102"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-19"
+                }
+            }
+        },
+        "asset.PlacementActionData": {
+            "type": "object",
+            "properties": {
+                "barang": {
+                    "$ref": "#/definitions/asset.ItemData"
+                },
+                "penempatan": {
+                    "$ref": "#/definitions/asset.PlacementData"
+                }
+            }
+        },
+        "asset.PlacementData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-19T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440311"
+                },
+                "keterangan": {
+                    "type": "string"
+                },
+                "lokasi": {
+                    "type": "string",
+                    "example": "Gudang RPA"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-19"
+                }
+            }
+        },
+        "asset.PlacementResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/asset.PlacementActionData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "asset.ReverseInstallmentRequest": {
+            "type": "object",
+            "required": [
+                "keterangan",
+                "tanggal"
+            ],
+            "properties": {
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Salah input nominal angsuran"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-20"
+                }
+            }
+        },
         "audit.AuditDetailData": {
             "type": "object",
             "properties": {
@@ -7729,6 +9712,750 @@
                     "type": "string",
                     "maxLength": 100,
                     "example": "Cash"
+                }
+            }
+        },
+        "centralfund.CreateKeluarRequest": {
+            "type": "object",
+            "required": [
+                "keterangan",
+                "nominal",
+                "tanggal"
+            ],
+            "properties": {
+                "confirm_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Realisasi operasional pusat"
+                },
+                "nominal": {
+                    "type": "number",
+                    "example": 750000
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                }
+            }
+        },
+        "centralfund.CreateKembaliRequest": {
+            "type": "object",
+            "required": [
+                "keterangan",
+                "nominal",
+                "tanggal"
+            ],
+            "properties": {
+                "confirm_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Pengembalian sebagian"
+                },
+                "nominal": {
+                    "type": "number",
+                    "example": 200000
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-20"
+                }
+            }
+        },
+        "centralfund.CreateMasukRequest": {
+            "type": "object",
+            "required": [
+                "keterangan",
+                "nominal",
+                "sumber",
+                "tanggal"
+            ],
+            "properties": {
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Setoran produksi mingguan"
+                },
+                "nominal": {
+                    "type": "number",
+                    "example": 5000000
+                },
+                "sumber": {
+                    "type": "string",
+                    "enum": [
+                        "PRODUKSI",
+                        "DISTRIBUTOR",
+                        "LAIN_LAIN"
+                    ],
+                    "example": "PRODUKSI"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                }
+            }
+        },
+        "centralfund.CreatePemberianRequest": {
+            "type": "object",
+            "required": [
+                "dana_tujuan_id",
+                "keterangan",
+                "nominal",
+                "tanggal"
+            ],
+            "properties": {
+                "confirm_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "dana_tujuan_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440101"
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Alokasi dana pajak bulanan"
+                },
+                "nominal": {
+                    "type": "number",
+                    "example": 2000000
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                }
+            }
+        },
+        "centralfund.CreatePinjamRequest": {
+            "type": "object",
+            "required": [
+                "dana_asal_id",
+                "dana_tujuan_id",
+                "keterangan",
+                "nominal",
+                "tanggal"
+            ],
+            "properties": {
+                "confirm_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "dana_asal_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440102"
+                },
+                "dana_tujuan_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440101"
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Pinjaman sementara ke Dana Freezer"
+                },
+                "nominal": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                }
+            }
+        },
+        "centralfund.CreateSubFundRequest": {
+            "type": "object",
+            "required": [
+                "jenis",
+                "nama"
+            ],
+            "properties": {
+                "jenis": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "FREEZER",
+                        "ANGSURAN",
+                        "LAINNYA"
+                    ],
+                    "example": "LAINNYA"
+                },
+                "nama": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "example": "Dana Kendaraan"
+                }
+            }
+        },
+        "centralfund.FundRefData": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440101"
+                },
+                "nama": {
+                    "type": "string",
+                    "example": "Dana Angsuran"
+                }
+            }
+        },
+        "centralfund.MutationActionData": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 2000000
+                },
+                "causes_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "central_delta": {
+                    "type": "number",
+                    "example": -2000000
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "from_fund": {
+                    "$ref": "#/definitions/centralfund.FundRefData"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440201"
+                },
+                "mutation_date": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                },
+                "notes": {
+                    "type": "string",
+                    "example": "Alokasi dana pajak bulanan"
+                },
+                "reference_mutation_id": {
+                    "type": "string"
+                },
+                "reference_number": {
+                    "type": "string"
+                },
+                "reversal_reason": {
+                    "type": "string"
+                },
+                "reversed_at": {
+                    "type": "string"
+                },
+                "reversed_by": {
+                    "type": "string"
+                },
+                "saldo_dana_asal_setelah": {
+                    "type": "number"
+                },
+                "saldo_dana_tujuan_setelah": {
+                    "type": "number"
+                },
+                "saldo_pusat_setelah": {
+                    "type": "number"
+                },
+                "sisa_pinjaman": {
+                    "type": "number"
+                },
+                "source": {
+                    "type": "string",
+                    "example": "PRODUKSI"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "AKTIF"
+                },
+                "status_pinjaman": {
+                    "type": "string"
+                },
+                "to_fund": {
+                    "$ref": "#/definitions/centralfund.FundRefData"
+                },
+                "transaction_number": {
+                    "type": "string",
+                    "example": "MP-20261215-0001"
+                },
+                "type": {
+                    "type": "string",
+                    "example": "PEMBERIAN"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                }
+            }
+        },
+        "centralfund.MutationActionResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/centralfund.MutationActionData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.MutationData": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 2000000
+                },
+                "causes_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "central_delta": {
+                    "type": "number",
+                    "example": -2000000
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "from_fund": {
+                    "$ref": "#/definitions/centralfund.FundRefData"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440201"
+                },
+                "mutation_date": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                },
+                "notes": {
+                    "type": "string",
+                    "example": "Alokasi dana pajak bulanan"
+                },
+                "reference_mutation_id": {
+                    "type": "string"
+                },
+                "reference_number": {
+                    "type": "string"
+                },
+                "reversal_reason": {
+                    "type": "string"
+                },
+                "reversed_at": {
+                    "type": "string"
+                },
+                "reversed_by": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string",
+                    "example": "PRODUKSI"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "AKTIF"
+                },
+                "to_fund": {
+                    "$ref": "#/definitions/centralfund.FundRefData"
+                },
+                "transaction_number": {
+                    "type": "string",
+                    "example": "MP-20261215-0001"
+                },
+                "type": {
+                    "type": "string",
+                    "example": "PEMBERIAN"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                }
+            }
+        },
+        "centralfund.MutationDetailResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/centralfund.MutationData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.MutationListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/centralfund.MutationData"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/httpx.PageMeta"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.ReverseMutationRequest": {
+            "type": "object",
+            "required": [
+                "keterangan",
+                "tanggal"
+            ],
+            "properties": {
+                "confirm_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "keterangan": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Salah input nominal keluar"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-21"
+                }
+            }
+        },
+        "centralfund.SubFundData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "created_by_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440101"
+                },
+                "is_active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "jenis": {
+                    "type": "string",
+                    "example": "ANGSURAN"
+                },
+                "nama": {
+                    "type": "string",
+                    "example": "Dana Angsuran"
+                },
+                "saldo": {
+                    "type": "number",
+                    "example": 1500000
+                },
+                "saldo_minus": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                }
+            }
+        },
+        "centralfund.SubFundDetailData": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "created_by_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440101"
+                },
+                "is_active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "jenis": {
+                    "type": "string",
+                    "example": "ANGSURAN"
+                },
+                "nama": {
+                    "type": "string",
+                    "example": "Dana Angsuran"
+                },
+                "pinjaman_aktif": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "saldo": {
+                    "type": "number",
+                    "example": 1500000
+                },
+                "saldo_minus": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "total_pemberian_dari_pusat": {
+                    "type": "number",
+                    "example": 2000000
+                },
+                "total_pinjam_keluar": {
+                    "type": "number",
+                    "example": 0
+                },
+                "total_pinjam_masuk": {
+                    "type": "number",
+                    "example": 500000
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                }
+            }
+        },
+        "centralfund.SubFundDetailResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/centralfund.SubFundDetailData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.SubFundListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/centralfund.SubFundData"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/httpx.PageMeta"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.SubFundMutationData": {
+            "type": "object",
+            "properties": {
+                "amount": {
+                    "type": "number",
+                    "example": 2000000
+                },
+                "arah": {
+                    "type": "string",
+                    "example": "MASUK"
+                },
+                "causes_negative": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "central_delta": {
+                    "type": "number",
+                    "example": -2000000
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                },
+                "created_by": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "created_by_name": {
+                    "type": "string",
+                    "example": "admin"
+                },
+                "from_fund": {
+                    "$ref": "#/definitions/centralfund.FundRefData"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440201"
+                },
+                "mutation_date": {
+                    "type": "string",
+                    "example": "2026-12-15"
+                },
+                "notes": {
+                    "type": "string",
+                    "example": "Alokasi dana pajak bulanan"
+                },
+                "reference_mutation_id": {
+                    "type": "string"
+                },
+                "reference_number": {
+                    "type": "string"
+                },
+                "reversal_reason": {
+                    "type": "string"
+                },
+                "reversed_at": {
+                    "type": "string"
+                },
+                "reversed_by": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string",
+                    "example": "PRODUKSI"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "AKTIF"
+                },
+                "to_fund": {
+                    "$ref": "#/definitions/centralfund.FundRefData"
+                },
+                "transaction_number": {
+                    "type": "string",
+                    "example": "MP-20261215-0001"
+                },
+                "type": {
+                    "type": "string",
+                    "example": "PEMBERIAN"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-12-15T08:00:00Z"
+                }
+            }
+        },
+        "centralfund.SubFundMutationListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/centralfund.SubFundMutationData"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/httpx.PageMeta"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.SubFundResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/centralfund.SubFundData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.SummaryData": {
+            "type": "object",
+            "properties": {
+                "saldo_pusat": {
+                    "type": "number",
+                    "example": -1500000
+                },
+                "saldo_pusat_minus": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "sub_dana": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/centralfund.SubFundData"
+                    }
+                },
+                "total_dana": {
+                    "type": "number",
+                    "example": 8500000
+                }
+            }
+        },
+        "centralfund.SummaryResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/centralfund.SummaryData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "centralfund.UpdateSubFundRequest": {
+            "type": "object",
+            "properties": {
+                "is_active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "jenis": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "FREEZER",
+                        "ANGSURAN",
+                        "LAINNYA"
+                    ],
+                    "example": "LAINNYA"
+                },
+                "nama": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "example": "Dana Kendaraan Operasional"
                 }
             }
         },
@@ -8916,6 +11643,11 @@
                 "qty"
             ],
             "properties": {
+                "bonus_qty": {
+                    "type": "number",
+                    "minimum": 0,
+                    "example": 5
+                },
                 "buy_price": {
                     "type": "number",
                     "minimum": 0,
@@ -8952,6 +11684,12 @@
                 "qty": {
                     "type": "number",
                     "example": 50
+                },
+                "tax_rate": {
+                    "type": "number",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "example": 11
                 }
             }
         },
@@ -9016,6 +11754,10 @@
                     "type": "string",
                     "example": "BRG-001"
                 },
+                "bonus_qty": {
+                    "type": "number",
+                    "example": 5
+                },
                 "buy_price": {
                     "type": "number",
                     "example": 20000
@@ -9054,7 +11796,7 @@
                 },
                 "net_unit_cost": {
                     "type": "number",
-                    "example": 19404
+                    "example": 17640
                 },
                 "note_date": {
                     "type": "string",
@@ -9221,6 +11963,10 @@
                     "type": "string",
                     "example": "BRG-001"
                 },
+                "bonus_qty": {
+                    "type": "number",
+                    "example": 5
+                },
                 "buy_price": {
                     "type": "number",
                     "example": 20000
@@ -9259,7 +12005,7 @@
                 },
                 "net_unit_cost": {
                     "type": "number",
-                    "example": 19404
+                    "example": 17640
                 },
                 "qty": {
                     "type": "number",
@@ -9272,6 +12018,14 @@
                 "tax_amount": {
                     "type": "number",
                     "example": 106722
+                },
+                "tax_category": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "NON_PAJAK"
+                    ],
+                    "example": "PAJAK"
                 },
                 "tax_rate": {
                     "type": "number",
@@ -9357,7 +12111,7 @@
                 },
                 "original_amount": {
                     "type": "number",
-                    "example": 970200
+                    "example": 1076922
                 },
                 "paid_amount": {
                     "type": "number",
@@ -9365,7 +12119,7 @@
                 },
                 "remaining_amount": {
                     "type": "number",
-                    "example": 970200
+                    "example": 1076922
                 },
                 "status": {
                     "type": "string",
@@ -9399,7 +12153,7 @@
                 },
                 "total_amount": {
                     "type": "number",
-                    "example": 970200
+                    "example": 1076922
                 },
                 "total_discount_amount": {
                     "type": "number",
@@ -9516,14 +12270,6 @@
                 "qty_per_carton": {
                     "type": "number",
                     "example": 12
-                },
-                "tax_status": {
-                    "type": "string",
-                    "enum": [
-                        "PAJAK",
-                        "NON_PAJAK"
-                    ],
-                    "example": "NON_PAJAK"
                 },
                 "unit": {
                     "type": "string",
@@ -9659,10 +12405,6 @@
                     "type": "number",
                     "example": 12
                 },
-                "tax_status": {
-                    "type": "string",
-                    "example": "NON_PAJAK"
-                },
                 "unit": {
                     "type": "string",
                     "example": "pcs"
@@ -9736,14 +12478,6 @@
                 "qty_per_carton": {
                     "type": "number",
                     "example": 12
-                },
-                "tax_status": {
-                    "type": "string",
-                    "enum": [
-                        "PAJAK",
-                        "NON_PAJAK"
-                    ],
-                    "example": "PAJAK"
                 },
                 "unit": {
                     "type": "string",
@@ -10124,6 +12858,14 @@
                 "tanggal": {
                     "type": "string",
                     "example": "2026-12-09T10:30:00Z"
+                },
+                "tax_category": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "NON_PAJAK"
+                    ],
+                    "example": "PAJAK"
                 },
                 "total_nota": {
                     "type": "number",
@@ -10759,13 +13501,113 @@
                 }
             }
         },
+        "report.PajakBarangKeluarDetailData": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/report.PajakBarangKeluarRowData"
+                    }
+                },
+                "jumlah_item": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "nama_pelanggan": {
+                    "type": "string",
+                    "example": "Toko Maju Jaya"
+                },
+                "nomor_invoice": {
+                    "type": "string",
+                    "example": "INV-20261209-0001"
+                },
+                "nota_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "pelanggan_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440050"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-09T10:30:00Z"
+                },
+                "total_dpp": {
+                    "type": "number",
+                    "example": 250000
+                },
+                "total_nilai_transaksi": {
+                    "type": "number",
+                    "example": 277500
+                },
+                "total_ppn": {
+                    "type": "number",
+                    "example": 27500
+                }
+            }
+        },
+        "report.PajakBarangKeluarDetailResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/report.PajakBarangKeluarDetailData"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "report.PajakBarangKeluarInvoiceData": {
+            "type": "object",
+            "properties": {
+                "jumlah_item": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "nama_pelanggan": {
+                    "type": "string",
+                    "example": "Toko Maju Jaya"
+                },
+                "nomor_invoice": {
+                    "type": "string",
+                    "example": "INV-20261209-0001"
+                },
+                "nota_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "pelanggan_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440050"
+                },
+                "tanggal": {
+                    "type": "string",
+                    "example": "2026-12-09T10:30:00Z"
+                },
+                "total_dpp": {
+                    "type": "number",
+                    "example": 250000
+                },
+                "total_nilai_transaksi": {
+                    "type": "number",
+                    "example": 277500
+                },
+                "total_ppn": {
+                    "type": "number",
+                    "example": 27500
+                }
+            }
+        },
         "report.PajakBarangKeluarResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/report.PajakBarangKeluarRowData"
+                        "$ref": "#/definitions/report.PajakBarangKeluarInvoiceData"
                     }
                 },
                 "success": {
@@ -10844,6 +13686,14 @@
                     "type": "number",
                     "example": 11
                 },
+                "tax_status": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "NON_PAJAK"
+                    ],
+                    "example": "PAJAK"
+                },
                 "total_nilai": {
                     "type": "number",
                     "example": 277500
@@ -10853,6 +13703,10 @@
         "report.PajakBarangKeluarSummaryData": {
             "type": "object",
             "properties": {
+                "jumlah_invoice": {
+                    "type": "integer",
+                    "example": 1
+                },
                 "total_dpp": {
                     "type": "number",
                     "example": 250000
@@ -11393,6 +14247,10 @@
                     "type": "integer",
                     "example": 2
                 },
+                "kelebihan_nilai": {
+                    "type": "number",
+                    "example": 0
+                },
                 "keterangan": {
                     "type": "string",
                     "example": "Kemasan penyok ringan disetujui CS, barang layak jual"
@@ -11407,6 +14265,10 @@
                 "tanggal": {
                     "type": "string",
                     "example": "2026-12-09"
+                },
+                "total_nilai": {
+                    "type": "number",
+                    "example": 75000
                 }
             }
         },
@@ -11537,6 +14399,10 @@
                     "type": "integer",
                     "example": 2
                 },
+                "kelebihan_nilai": {
+                    "type": "number",
+                    "example": 0
+                },
                 "keterangan": {
                     "type": "string",
                     "example": "Barang mendekati expired dikembalikan ke supplier"
@@ -11547,6 +14413,10 @@
                 "tanggal": {
                     "type": "string",
                     "example": "2026-12-09"
+                },
+                "total_nilai": {
+                    "type": "number",
+                    "example": 75000
                 }
             }
         },
@@ -11807,6 +14677,14 @@
                     "type": "number",
                     "example": 27500
                 },
+                "tax_category": {
+                    "type": "string",
+                    "enum": [
+                        "PAJAK",
+                        "NON_PAJAK"
+                    ],
+                    "example": "PAJAK"
+                },
                 "tax_rate": {
                     "type": "number",
                     "example": 11
@@ -11833,6 +14711,12 @@
                 "qty": {
                     "type": "number",
                     "example": 10
+                },
+                "tax_rate": {
+                    "type": "number",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "example": 11
                 }
             }
         },
@@ -12286,6 +15170,10 @@
                     "type": "integer",
                     "example": 7
                 },
+                "total_difference_value": {
+                    "type": "number",
+                    "example": -70000
+                },
                 "total_items": {
                     "type": "integer",
                     "example": 120
@@ -12409,6 +15297,10 @@
                     "type": "integer",
                     "example": 7
                 },
+                "total_difference_value": {
+                    "type": "number",
+                    "example": -70000
+                },
                 "total_items": {
                     "type": "integer",
                     "example": 120
@@ -12439,6 +15331,10 @@
                     "type": "number",
                     "example": -2
                 },
+                "difference_value": {
+                    "type": "number",
+                    "example": -20000
+                },
                 "id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440201"
@@ -12446,6 +15342,10 @@
                 "item_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440020"
+                },
+                "last_buy_price": {
+                    "type": "number",
+                    "example": 10000
                 },
                 "name": {
                     "type": "string",
@@ -12508,6 +15408,10 @@
                     "type": "integer",
                     "example": 7
                 },
+                "total_difference_value": {
+                    "type": "number",
+                    "example": -70000
+                },
                 "total_items": {
                     "type": "integer",
                     "example": 120
@@ -12546,6 +15450,18 @@
                 "total_qty_out": {
                     "type": "number",
                     "example": 12
+                },
+                "total_value_difference": {
+                    "type": "number",
+                    "example": -70000
+                },
+                "total_value_in": {
+                    "type": "number",
+                    "example": 50000
+                },
+                "total_value_out": {
+                    "type": "number",
+                    "example": 120000
                 }
             }
         },
@@ -12575,6 +15491,18 @@
                 "total_qty_out": {
                     "type": "number",
                     "example": 12
+                },
+                "total_value_difference": {
+                    "type": "number",
+                    "example": -70000
+                },
+                "total_value_in": {
+                    "type": "number",
+                    "example": 50000
+                },
+                "total_value_out": {
+                    "type": "number",
+                    "example": 120000
                 }
             }
         },

@@ -79,6 +79,9 @@ Struktur menu sidebar **wajib mengikuti** pengelompokan pada Dokumen Workflow Ba
 | | Pendapatan Lain-lain | `/keuangan/pendapatan-lain` | `keuangan.pendapatan_lain.view` |
 | | Mutasi Antar Sumber Uang | `/keuangan/mutasi-uang` | `keuangan.mutasi.view` |
 | | Arus Kas | `/keuangan/arus-kas` | `keuangan.arus_kas.view` |
+| | Arus Kas Pusat | `/keuangan/arus-kas-pusat` | `keuangan.mutasi_pusat.read` |
+| | Sub-Dana | `/keuangan/sub-dana` | `keuangan.sub_dana.read` |
+| | Inventaris | `/keuangan/inventaris` | `keuangan.inventaris.read` |
 | **Laporan** | Laporan Barang Masuk | `/laporan/barang-masuk` | `laporan.barang_masuk.view` |
 | | Laporan Barang Keluar | `/laporan/barang-keluar` | `laporan.barang_keluar.view` |
 | | Kartu Hutang | `/laporan/kartu-hutang` | `laporan.kartu_hutang.view` |
@@ -167,6 +170,13 @@ Gunakan komponen reusable `InPlaceDrilldownTable.vue` untuk memenuhi aturan inte
 ### 4.6 Log Management (`/admin/logs`)
 * **Tab Audit Trail (Human Error):** Dilengkapi filter modul, aksi, user, rentang tanggal, dan pencarian nomor nota/barang. Klik baris log membuka modal **Perbandingan Data (Before vs. After)** yang merender `old_values` dan `new_values` berdampingan dengan highlight pada field yang berubah.
 * **Tab Error Log (Teknis):** Menampilkan daftar error dengan badge tingkat keparahan (`WARNING` vs `CRITICAL`), `Request ID`, pesan error, stack trace (untuk admin/developer), dan tombol tandai **Resolved**.
+
+### 4.7 Modul Arus Kas Pusat, Sub-Dana & Inventaris
+Detail lengkap kontrak endpoint, permission, route, dan perilaku UI ada di `docs/arus-kas-pusat-inventaris.md`. Ringkasan aturan wajib:
+* **Arus Kas Pusat (`/keuangan/arus-kas-pusat`):** tampilkan kartu Saldo Pusat, Total Dana, daftar sub-dana, dan riwayat mutasi pusat. Aksi input: Kas Masuk, Kas Keluar, dan Pemberian; fitur pinjaman tidak ditampilkan. Sumber kas masuk berupa **teks bebas** (wajib, maks 100 karakter, case dipertahankan) dan filter sumber mencocokkan teks secara case-insensitive. Pembalikan hanya untuk mutasi AKTIF non-PEMBALIKAN (permission khusus manajer).
+* **Confirm Negative Balance:** untuk semua transaksi yang dapat membuat saldo Pusat/sub-dana minus, bila backend membalas `422 NEGATIVE_BALANCE_WARNING`, tampilkan konfirmasi dan kirim ulang body yang sama dengan `confirm_negative: true`.
+* **Sub-Dana (`/keuangan/sub-dana`):** master sub-dana dengan saldo read-only; penonaktifan ditolak bila masih ada pinjaman AKTIF (`SUBFUND_HAS_ACTIVE_LOAN`). Sediakan aksi **Kas Keluar** (`POST /sub-dana/{id}/keluar`, permission `keuangan.sub_dana.keluar`) dengan konfirmasi saldo minus. Detail sub-dana menampilkan ringkasan saldo, total pemberian/pinjaman, dan riwayat mutasi gabungan ber-arah `MASUK`/`KELUAR` yang mencakup `KELUAR_SUB_DANA`, `ANGSURAN`, dan `PEMBALIKAN_ANGSURAN` beserta kategori (`MUTASI_PUSAT`/`ANGSURAN_INVENTARIS`) dan tautan barang inventaris.
+* **Inventaris (`/keuangan/inventaris`):** barang baru otomatis di Gudang RPA berstatus ANGSURAN dengan penempatan awal tercatat. Detail menampilkan riwayat penempatan (immutable) dan riwayat angsuran dengan kolom **Nomor Angsuran** (`nomor_angsuran`). Pembayaran angsuran wajib memilih sub-dana **aktif** dan nominal ≤ sisa kurang bayar; barang LUNAS tidak dapat dibayar lagi. Pembalikan angsuran hanya oleh manajer untuk angsuran AKTIF.
 
 ---
 

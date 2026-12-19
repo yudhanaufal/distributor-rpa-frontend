@@ -208,6 +208,36 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/keuangan/ArusKasView.vue'),
         meta: { title: 'Arus Kas', permission: 'keuangan.arus_kas.view' },
       },
+      {
+        path: 'keuangan/arus-kas-pusat',
+        name: 'keuangan-arus-kas-pusat',
+        component: () => import('@/views/keuangan/MutasiPusatView.vue'),
+        meta: { title: 'Arus Kas Pusat', permission: 'keuangan.mutasi_pusat.read' },
+      },
+      {
+        path: 'keuangan/sub-dana',
+        name: 'keuangan-sub-dana',
+        component: () => import('@/views/keuangan/SubDanaView.vue'),
+        meta: { title: 'Sub-Dana', permission: 'keuangan.sub_dana.read' },
+      },
+      {
+        path: 'keuangan/sub-dana/:id',
+        name: 'keuangan-sub-dana-detail',
+        component: () => import('@/views/keuangan/SubDanaDetailView.vue'),
+        meta: { title: 'Detail Sub-Dana', permission: 'keuangan.sub_dana.read' },
+      },
+      {
+        path: 'keuangan/inventaris',
+        name: 'keuangan-inventaris',
+        component: () => import('@/views/keuangan/InventarisView.vue'),
+        meta: { title: 'Inventaris', permission: 'keuangan.inventaris.read' },
+      },
+      {
+        path: 'keuangan/inventaris/:id',
+        name: 'keuangan-inventaris-detail',
+        component: () => import('@/views/keuangan/InventarisDetailView.vue'),
+        meta: { title: 'Detail Inventaris', permission: 'keuangan.inventaris.read' },
+      },
 
       // ------------------------------------------------------------------
       // Laporan
